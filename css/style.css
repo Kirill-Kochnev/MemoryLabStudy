@@ -2032,8 +2032,8 @@ button:disabled {
 
 .change-cell svg {
   display: block;
-  width: 100%;
-  max-width: 66px;
+  width: 70%;
+  max-width: none;
   height: auto;
   overflow: visible;
 }
@@ -2111,6 +2111,7 @@ button:disabled {
   }
 
   .change-cell svg {
-    max-width: 52px;
+    width: 70%;
+    max-width: none;
   }
 }
