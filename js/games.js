@@ -616,8 +616,10 @@
     };
 
     const cells = Array.from({ length: total }, (_, index) =>
-      '<button type="button" class="matrix-cell is-target" data-cell="' +
-      index + '" aria-label="Клетка ' + (index + 1) + '"></button>'
+      '<button type="button" class="matrix-cell' +
+      (matrixState.targets.has(index) ? ' is-target' : '') +
+      '" data-cell="' + index + '" aria-label="Клетка ' +
+      (index + 1) + '"></button>'
     ).join('');
 
     showWorkspace(game,
