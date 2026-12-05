@@ -155,7 +155,7 @@
         if (!(target instanceof Element)) return;
 
         const tab = target.closest('[data-tab]');
-        if (!tab || !navigation || !navigation.contains(tab)) return;
+        if (!tab || !tabs.includes(tab)) return;
 
         activateTab(tab.dataset.tab);
     }
@@ -203,13 +203,13 @@
 
     function initNavigation() {
         navigation = document.querySelector('.main-navigation');
-        tabs = Array.from(document.querySelectorAll('.main-navigation [data-tab]'));
+        tabs = Array.from(document.querySelectorAll('[data-tab]'));
         sections = Array.from(document.querySelectorAll('[data-section]'));
 
-        if (navigation) {
-            navigation.addEventListener('click', handleNavigationClick);
-            navigation.addEventListener('keydown', handleNavigationKeydown);
-        }
+        // Кнопка личного кабинета находится в шапке, поэтому обработчики
+        // навигации размещаются на документе и обслуживают все вкладки.
+        document.addEventListener('click', handleNavigationClick);
+        document.addEventListener('keydown', handleNavigationKeydown);
 
         const requestedTab = window.location.hash.replace(/^#/, '');
         const initialTab = VALID_TABS.includes(requestedTab)
