@@ -69,6 +69,15 @@
         (completed ? 'Повторить урок' : 'Открыть урок') + '</button></article>';
     }).join('');
 
+    container.querySelectorAll('[data-open-lesson]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const lesson = lessons.find((item) => item.id === button.dataset.openLesson);
+        if (lesson) {
+          renderDetail(lesson);
+        }
+      });
+    });
+
     updateCounter();
   }
 
@@ -280,16 +289,14 @@
   }
 
   function handleClick(event) {
-    const openButton = event.target.closest('[data-open-lesson]');
-    if (openButton) {
-      const lesson = lessons.find((item) =>
-        item.id === openButton.dataset.openLesson
-      );
-      if (lesson) renderDetail(lesson);
-      return;
-    }
+    const target = event.target instanceof Element
+      ? event.target
+      : event.target && event.target.parentElement;
 
-    if (event.target.closest('[data-retry-lessons]')) {
+    if (!target) return;
+
+    const retryButton = target.closest('[data-retry-lessons]');
+    if (retryButton) {
       init();
     }
   }
