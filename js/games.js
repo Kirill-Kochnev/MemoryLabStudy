@@ -297,7 +297,7 @@
 
     const result = workspace.querySelector('.game-result');
     if (result) {
-      const scoreBand = Math.min(5, Math.floor(normalizedScore / 20) + 1);
+      const scoreBand = Math.max(1, Math.ceil(normalizedScore / 20));
       result.innerHTML =
         '<div class="game-result-content score-band-' + scoreBand + '">' +
           '<strong>' + (normalizedScore >= 80 ? 'Отличный результат!' :
