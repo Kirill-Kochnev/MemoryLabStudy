@@ -45,6 +45,20 @@
       description: 'Тренируй зрительно-пространственную память.',
       icon: '▦',
       instruction: 'Запомни подсвеченные клетки и повтори узор.'
+    },
+    {
+      id: 'change',
+      title: 'Найди изменение',
+      description: 'Запоминай цветные фигуры и находи те, которые изменились.',
+      icon: '🎨',
+      instruction: 'Запомни сетку фигур. После паузы нажми на все изменившиеся ячейки.'
+    },
+    {
+      id: 'route',
+      title: 'Маршрут',
+      description: 'Запоминай путь и повторяй его шаг за шагом.',
+      icon: '🧭',
+      instruction: 'Следи за подсветкой пути, а затем повтори маршрут в том же порядке.'
     }
   ];
 
@@ -57,7 +71,9 @@
       digits: 4,
       words: 4,
       matrixSize: 3,
-      matrixCount: 4
+      matrixCount: 4,
+      changeCount: 1,
+      routeLength: 5
     },
     amateur: {
       label: 'Любитель',
@@ -67,7 +83,9 @@
       digits: 7,
       words: 6,
       matrixSize: 4,
-      matrixCount: 6
+      matrixCount: 6,
+      changeCount: 2,
+      routeLength: 8
     },
     pro: {
       label: 'Профи',
@@ -77,7 +95,9 @@
       digits: 10,
       words: 9,
       matrixSize: 5,
-      matrixCount: 9
+      matrixCount: 9,
+      changeCount: 3,
+      routeLength: 12
     }
   };
 
@@ -110,6 +130,8 @@
   let pairState = null;
   let sequenceState = null;
   let matrixState = null;
+  let changeState = null;
+  let routeState = null;
 
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({
@@ -245,6 +267,8 @@
     pairState = null;
     sequenceState = null;
     matrixState = null;
+    changeState = null;
+    routeState = null;
 
     if (gamesContainer) gamesContainer.hidden = true;
     if (settingsPanel) settingsPanel.hidden = true;
@@ -254,6 +278,8 @@
       if (gameId === 'number') startNumber(game);
       if (gameId === 'words') startWords(game);
       if (gameId === 'matrix') startMatrix(game);
+      if (gameId === 'change') startChange(game);
+      if (gameId === 'route') startRoute(game);
     } catch (error) {
       console.error('[MemoryLab] Не удалось запустить игру:', error);
       showWorkspace(game, '<div class="error-state"><p>' +
@@ -270,6 +296,8 @@
     pairState = null;
     sequenceState = null;
     matrixState = null;
+    changeState = null;
+    routeState = null;
 
     if (workspace) {
       workspace.hidden = true;
@@ -691,6 +719,272 @@
       ' из ' + matrixState.targets.size + '.');
   }
 
+
+  // Игра 5. Найди изменение.
+  const FIGURE_COLORS = ['#EF4444', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899'];
+  const FIGURE_TYPES = ['circle', 'square', 'triangle', 'diamond', 'star'];
+
+  function createFigure() {
+    return {
+      color: FIGURE_COLORS[Math.floor(Math.random() * FIGURE_COLORS.length)],
+      type: FIGURE_TYPES[Math.floor(Math.random() * FIGURE_TYPES.length)]
+    };
+  }
+
+  function figureSvg(figure) {
+    const shapes = {
+      circle: '<circle cx="30" cy="30" r="19" fill="' + figure.color + '"/>',
+      square: '<rect x="11" y="11" width="38" height="38" rx="5" fill="' + figure.color + '"/>',
+      triangle: '<polygon points="30,8 53,50 7,50" fill="' + figure.color + '"/>',
+      diamond: '<polygon points="30,5 55,30 30,55 5,30" fill="' + figure.color + '"/>',
+      star: '<polygon points="30,5 36,22 54,22 40,33 45,51 30,40 15,51 20,33 6,22 24,22" fill="' + figure.color + '"/>'
+    };
+    return '<svg viewBox="0 0 60 60" aria-hidden="true" focusable="false">' +
+      shapes[figure.type] + '</svg>';
+  }
+
+  function sameFigure(first, second) {
+    return first.type === second.type && first.color === second.color;
+  }
+
+  function startChange(game) {
+    const size = activeDifficulty.label === 'Новичок' ? 3 :
+      activeDifficulty.label === 'Любитель' ? 4 : 5;
+    const total = size * size;
+    const changedCount = activeDifficulty.changeCount;
+    const original = Array.from({ length: total }, createFigure);
+    const changedIndexes = shuffle(Array.from({ length: total }, (_, index) => index))
+      .slice(0, changedCount);
+    const changed = original.map((figure) => ({ ...figure }));
+
+    changedIndexes.forEach((index) => {
+      let replacement = createFigure();
+      while (sameFigure(replacement, original[index])) replacement = createFigure();
+      changed[index] = replacement;
+    });
+
+    changeState = {
+      original: original,
+      changed: changed,
+      changedIndexes: new Set(changedIndexes),
+      selected: new Set(),
+      phase: 'memorize',
+      size: size
+    };
+
+    const cells = original.map((figure, index) =>
+      '<button type="button" class="change-cell" data-change-cell="' + index +
+      '" aria-label="Ячейка ' + (index + 1) + '">' + figureSvg(figure) + '</button>'
+    ).join('');
+
+    showWorkspace(game,
+      '<p class="game-progress">Сетка ' + size + ' × ' + size +
+        ' · Изменится фигур: ' + changedCount + '</p>' +
+      '<div class="change-grid" data-change-grid role="group" aria-label="Сетка цветных фигур" ' +
+        'style="--change-size:' + size + ';grid-template-columns:repeat(' + size +
+        ',minmax(0,1fr));">' + cells + '</div>' +
+      '<p class="game-hint" data-change-hint>Запоминай фигуры. Через 3 секунды они исчезнут.</p>' +
+      '<p class="game-progress" data-change-progress hidden></p>' +
+      '<div class="game-result" aria-live="polite"></div>'
+    );
+
+    gameTimer = window.setTimeout(() => {
+      if (!changeState || gameFinished || activeGame !== 'change') return;
+      const grid = workspace.querySelector('[data-change-grid]');
+      const hint = workspace.querySelector('[data-change-hint]');
+      if (grid) {
+        grid.querySelectorAll('.change-cell').forEach((cell) => {
+          cell.innerHTML = '';
+          cell.classList.add('is-concealed');
+          cell.disabled = true;
+        });
+      }
+      if (hint) hint.textContent = 'Пауза. Приготовься найти изменения…';
+
+      gameTimer = window.setTimeout(() => {
+        if (!changeState || gameFinished || activeGame !== 'change') return;
+        changeState.phase = 'answer';
+        if (grid) {
+          grid.querySelectorAll('.change-cell').forEach((cell, index) => {
+            cell.innerHTML = figureSvg(changeState.changed[index]);
+            cell.classList.remove('is-concealed');
+            cell.disabled = false;
+          });
+        }
+        if (hint) hint.textContent = 'Нажми на все ячейки, в которых фигура изменилась.';
+        const progress = workspace.querySelector('[data-change-progress]');
+        if (progress) {
+          progress.hidden = false;
+          progress.textContent = 'Найдено изменений: 0 из ' + changedCount;
+        }
+        gameTimer = null;
+      }, 1000);
+    }, 3000);
+  }
+
+  function selectChangedCell(button) {
+    if (!changeState || changeState.phase !== 'answer' || gameFinished) return;
+    const index = Number(button.dataset.changeCell);
+    if (!Number.isInteger(index) || changeState.selected.has(index)) return;
+
+    changeState.selected.add(index);
+    button.disabled = true;
+    const correct = changeState.changedIndexes.has(index);
+    button.classList.add(correct ? 'is-change-correct' : 'is-change-wrong');
+
+    const progress = workspace.querySelector('[data-change-progress]');
+    if (progress) {
+      progress.textContent = 'Проверено ячеек: ' + changeState.selected.size +
+        ' из ' + changeState.changed.length;
+    }
+
+    if (changeState.selected.size === changeState.changed.length) {
+      const correctCount = Array.from(changeState.changedIndexes).filter((value) =>
+        changeState.selected.has(value)
+      ).length;
+      const score = Math.round(correctCount / changeState.changedIndexes.size * 100);
+      workspace.querySelectorAll('[data-change-cell]').forEach((cell) => {
+        const cellIndex = Number(cell.dataset.changeCell);
+        if (changeState.changedIndexes.has(cellIndex)) {
+          cell.classList.add('is-change-correct');
+        }
+      });
+      finishGame(score, 'Правильно найдено изменений: ' + correctCount +
+        ' из ' + changeState.changedIndexes.size + '.');
+    }
+  }
+
+  // Игра 6. Маршрут.
+  function startRoute(game) {
+    const length = activeDifficulty.routeLength;
+    const size = activeDifficulty.label === 'Новичок' ? 4 :
+      activeDifficulty.label === 'Любитель' ? 5 : 6;
+    const path = createContinuousPath(size, length);
+
+    routeState = {
+      path: path,
+      selected: [],
+      phase: 'show',
+      size: size
+    };
+
+    const cells = Array.from({ length: size * size }, (_, index) =>
+      '<button type="button" class="route-cell" data-route-cell="' + index +
+      '" aria-label="Клетка ' + (index + 1) + '" disabled></button>'
+    ).join('');
+
+    showWorkspace(game,
+      '<p class="game-progress">Поле ' + size + ' × ' + size +
+        ' · Длина маршрута: ' + length + ' клеток</p>' +
+      '<div class="route-grid" data-route-grid role="group" aria-label="Сетка маршрута" ' +
+        'style="--route-size:' + size + ';grid-template-columns:repeat(' + size +
+        ',minmax(0,1fr));">' + cells + '</div>' +
+      '<p class="game-hint" data-route-hint>Следи за маршрутом и запоминай порядок клеток.</p>' +
+      '<p class="game-progress" data-route-progress hidden></p>' +
+      '<div class="game-result" aria-live="polite"></div>'
+    );
+
+    let step = 0;
+    const showStep = () => {
+      if (!routeState || gameFinished || activeGame !== 'route') return;
+      if (step >= path.length) {
+        gameTimer = window.setTimeout(() => {
+          if (!routeState || gameFinished || activeGame !== 'route') return;
+          routeState.phase = 'answer';
+          workspace.querySelectorAll('[data-route-cell]').forEach((cell) => {
+            cell.classList.remove('is-route-step', 'is-route-current');
+            cell.disabled = false;
+          });
+          const hint = workspace.querySelector('[data-route-hint]');
+          const progress = workspace.querySelector('[data-route-progress]');
+          if (hint) hint.textContent = 'Теперь повтори маршрут, нажимая клетки в точном порядке.';
+          if (progress) {
+            progress.hidden = false;
+            progress.textContent = 'Шаг: 0 из ' + path.length;
+          }
+          gameTimer = null;
+        }, 700);
+        return;
+      }
+
+      const cell = workspace.querySelector('[data-route-cell="' + path[step] + '"]');
+      if (cell) {
+        cell.classList.add('is-route-step');
+        cell.classList.toggle('is-route-current', step === path.length - 1);
+      }
+      step += 1;
+      gameTimer = window.setTimeout(showStep, 650);
+    };
+
+    gameTimer = window.setTimeout(showStep, 450);
+  }
+
+  function createContinuousPath(size, length) {
+    const total = size * size;
+    const starts = shuffle(Array.from({ length: total }, (_, index) => index));
+    const neighbors = (index) => {
+      const row = Math.floor(index / size);
+      const column = index % size;
+      return [
+        row > 0 ? index - size : -1,
+        row < size - 1 ? index + size : -1,
+        column > 0 ? index - 1 : -1,
+        column < size - 1 ? index + 1 : -1
+      ].filter((value) => value >= 0);
+    };
+
+    function extend(path, used) {
+      if (path.length === length) return path;
+      const candidates = shuffle(neighbors(path[path.length - 1])
+        .filter((index) => !used.has(index)));
+      for (const next of candidates) {
+        used.add(next);
+        path.push(next);
+        const result = extend(path, used);
+        if (result) return result;
+        path.pop();
+        used.delete(next);
+      }
+      return null;
+    }
+
+    for (const start of starts) {
+      const result = extend([start], new Set([start]));
+      if (result) return result;
+    }
+    throw new Error('Не удалось построить непрерывный маршрут.');
+  }
+
+  function selectRouteCell(button) {
+    if (!routeState || routeState.phase !== 'answer' || gameFinished) return;
+    const index = Number(button.dataset.routeCell);
+    const expected = routeState.path[routeState.selected.length];
+    const isCorrect = index === expected;
+
+    routeState.selected.push(index);
+    button.disabled = true;
+    button.classList.add(isCorrect ? 'is-route-correct' : 'is-route-wrong');
+
+    const progress = workspace.querySelector('[data-route-progress]');
+    if (progress) {
+      progress.textContent = 'Шаг: ' + routeState.selected.length +
+        ' из ' + routeState.path.length;
+    }
+
+    if (!isCorrect) {
+      finishGame(Math.round((routeState.selected.length - 1) /
+        routeState.path.length * 100),
+      'Маршрут нарушен на шаге ' + routeState.selected.length +
+        '. Правильная последовательность содержала ' + routeState.path.length + ' клеток.');
+      return;
+    }
+
+    if (routeState.selected.length === routeState.path.length) {
+      finishGame(100, 'Маршрут пройден без ошибок — все ' +
+        routeState.path.length + ' клеток выбраны в правильном порядке.');
+    }
+  }
+
   function handleGamesClick(event) {
     const selectButton = event.target.closest('[data-start-game]');
     if (selectButton) showGameSettings(selectButton.dataset.startGame);
@@ -722,6 +1016,18 @@
     const matrixButton = event.target.closest('[data-cell]');
     if (matrixButton) {
       toggleMatrixCell(matrixButton);
+      return;
+    }
+
+    const changeButton = event.target.closest('[data-change-cell]');
+    if (changeButton) {
+      selectChangedCell(changeButton);
+      return;
+    }
+
+    const routeButton = event.target.closest('[data-route-cell]');
+    if (routeButton) {
+      selectRouteCell(routeButton);
     }
   }
 
