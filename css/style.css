@@ -2116,3 +2116,30 @@ button:disabled {
     max-width: none;
   }
 }
+
+/* Точное выравнивание элементов карточек достижений.
+   Более высокая специфичность переопределяет общие правила для span. */
+.achievement-card .achievement-icon {
+  display: grid;
+  place-items: center;
+  align-self: center;
+}
+
+.achievement-card .achievement-icon .achievement-svg-icon {
+  display: block;
+  width: 70%;
+  height: 70%;
+  margin: 0;
+}
+
+.achievement-card .achievement-status {
+  display: inline-flex;
+  min-width: max-content;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
