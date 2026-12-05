@@ -5,79 +5,7 @@
   const container = document.getElementById('lessons-container');
   const counter = document.getElementById('lessons-counter');
 
-  const FALLBACK_LESSONS = [
-    {
-      id: 'lesson-1',
-      title: 'Основы памяти',
-      description: 'Познакомьтесь с тем, как мозг кодирует, хранит и извлекает информацию.',
-      duration: '5–7 минут',
-      difficulty: 'beginner',
-      content: [
-        { type: 'text', title: 'Как работает память', text: 'Память — это способность сохранять информацию и использовать её позднее. Для обучения особенно важны кодирование, хранение и воспроизведение.' },
-        { type: 'text', title: 'Три этапа', text: 'Сначала информация воспринимается и кодируется, затем закрепляется, а позже извлекается по сигналу или самостоятельно.' }
-      ],
-      questions: [
-        { id: 'q1', type: 'radio', question: 'Какой этап отвечает за первоначальное преобразование информации?', options: ['Кодирование', 'Забывание', 'Отвлечение'], answer: 'Кодирование', explanation: 'Кодирование превращает воспринимаемую информацию в представление, которое можно сохранить.' },
-        { id: 'q2', type: 'text', question: 'Назовите этап, на котором сохранённая информация извлекается.', answer: ['воспроизведение', 'извлечение'], explanation: 'Этот этап называют воспроизведением или извлечением.' }
-      ]
-    },
-    {
-      id: 'lesson-2',
-      title: 'Внимание и концентрация',
-      description: 'Узнайте, как внимание помогает эффективнее запоминать материал.',
-      duration: '6–8 минут',
-      difficulty: 'beginner',
-      content: [
-        { type: 'text', title: 'Роль внимания', text: 'Внимание помогает выделять важную информацию и снижать влияние отвлекающих факторов. Без осознанного внимания материал часто запоминается поверхностно.' },
-        { type: 'text', title: 'Практический приём', text: 'Перед началом занятия уберите лишние уведомления, сформулируйте одну цель и работайте короткими сосредоточенными отрезками.' }
-      ],
-      questions: [
-        { id: 'q1', type: 'radio', question: 'Что помогает глубже обработать новую информацию?', options: ['Многозадачность', 'Сосредоточенное внимание', 'Постоянные уведомления'], answer: 'Сосредоточенное внимание', explanation: 'Сосредоточение помогает выделить материал и связать его с уже известными знаниями.' }
-      ]
-    },
-    {
-      id: 'lesson-3',
-      title: 'Ассоциации и образы',
-      description: 'Научитесь связывать новые сведения с яркими образами и знакомыми понятиями.',
-      duration: '7–9 минут',
-      difficulty: 'amateur',
-      content: [
-        { type: 'text', title: 'Сила ассоциаций', text: 'Ассоциация связывает новую информацию с тем, что уже знакомо. Чем необычнее, конкретнее и эмоциональнее образ, тем легче его вспомнить.' },
-        { type: 'text', title: 'Создание образа', text: 'Преобразуйте абстрактное слово в предмет или действие, добавьте цвет, движение и место. Затем мысленно повторите созданную сцену.' }
-      ],
-      questions: [
-        { id: 'q1', type: 'checkbox', question: 'Какие свойства делают образ более запоминающимся?', options: ['Яркость', 'Конкретность', 'Случайная перегруженность деталями'], answer: ['Яркость', 'Конкретность'], explanation: 'Яркий и конкретный образ легче представить и восстановить.' }
-      ]
-    },
-    {
-      id: 'lesson-4',
-      title: 'Метод локусов',
-      description: 'Освойте базовый принцип запоминания информации через знакомый маршрут.',
-      duration: '8–10 минут',
-      difficulty: 'amateur',
-      content: [
-        { type: 'text', title: 'Мысленный маршрут', text: 'Метод локусов использует хорошо знакомое пространство. Выберите маршрут и несколько устойчивых точек, например вход, стол и окно.' },
-        { type: 'text', title: 'Размещение информации', text: 'Свяжите каждый элемент списка с отдельной точкой маршрута в виде необычной сцены. Для воспроизведения мысленно пройдите маршрут.' }
-      ],
-      questions: [
-        { id: 'q1', type: 'radio', question: 'Что является основой метода локусов?', options: ['Повторение вслух', 'Знакомый пространственный маршрут', 'Быстрое чтение'], answer: 'Знакомый пространственный маршрут', explanation: 'Маршрут служит системой подсказок для последовательного воспроизведения.' }
-      ]
-    },
-    {
-      id: 'lesson-5',
-      title: 'Интервальное повторение',
-      description: 'Разберитесь, как распределять повторения для долговременного запоминания.',
-      duration: '6–8 минут',
-      difficulty: 'pro',
-      content: [
-        { type: 'text', title: 'Почему важны интервалы', text: 'Повторение через увеличивающиеся промежутки времени помогает возвращаться к материалу до того, как он будет полностью забыт.' },
-        { type: 'text', title: 'Активное воспроизведение', text: 'Старайтесь сначала вспомнить ответ самостоятельно и только потом сверяйтесь с источником. Это эффективнее пассивного перечитывания.' }
-      ],
-      questions: [
-        { id: 'q1', type: 'radio', question: 'Как лучше организовать повторение для долговременного запоминания?', options: ['Повторить всё один раз', 'Распределить повторения во времени', 'Только перечитывать текст'], answer: 'Распределить повторения во времени', explanation: 'Интервалы помогают закрепить материал в долговременной памяти.' }
-      ]
-    }
-  ];
+  let lessons = [];
 
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({
@@ -85,126 +13,214 @@
     })[char]);
   }
 
+  function getProgress() {
+    if (window.StorageManager && typeof window.StorageManager.getData === 'function') {
+      try {
+        const data = window.StorageManager.getData() || {};
+        return data.completedLessons && typeof data.completedLessons === 'object'
+          ? data.completedLessons
+          : {};
+      } catch (error) {
+        console.warn('[MemoryLab] Не удалось получить прогресс:', error);
+      }
+    }
+    return {};
+  }
+
   function normalizeLesson(lesson, index) {
     const item = lesson && typeof lesson === 'object' ? lesson : {};
     return {
       ...item,
-      id: String(item.id || 'lesson-' + (index + 1)).startsWith('lesson-')
-        ? String(item.id || 'lesson-' + (index + 1))
-        : 'lesson-' + String(item.id || (index + 1)),
+      id: String(item.id == null ? index + 1 : item.id),
       title: item.title || 'Урок ' + (index + 1),
-      description: item.description || item.summary || '',
-      content: Array.isArray(item.content) ? item.content : [
-        ...(item.theory ? [{ type: 'text', title: 'Теория', text: item.theory }] : []),
-        ...(item.example ? [{ type: 'text', title: 'Пример', text: item.example }] : []),
-        ...(item.svg ? [{ type: 'visual', title: 'Схема', svg: item.svg }] : [])
-      ],
+      summary: item.summary || item.description || '',
+      theory: item.theory || '',
+      example: item.example || '',
+      svg: typeof item.svg === 'string' ? item.svg : '',
       questions: Array.isArray(item.questions) ? item.questions : []
     };
   }
 
-  function renderContentBlock(block) {
-    if (typeof block === 'string') {
-      return '<p>' + escapeHtml(block) + '</p>';
-    }
-
-    const item = block && typeof block === 'object' ? block : {};
-    const title = item.title ? '<h4>' + escapeHtml(item.title) + '</h4>' : '';
-    const body = item.text || item.content || item.description || '';
-    const image = item.svg
-      ? '<div class="lesson-svg">' + item.svg + '</div>'
-      : '';
-    return '<div class="lesson-content-block">' + title +
-      (body ? '<p>' + escapeHtml(body) + '</p>' : '') + image + '</div>';
+  function updateCounter() {
+    if (!counter) return;
+    const progress = getProgress();
+    const completed = lessons.filter((lesson) =>
+      Object.prototype.hasOwnProperty.call(progress, lesson.id)
+    ).length;
+    counter.textContent = completed + ' из ' + lessons.length + ' пройдено';
   }
 
-  function getQuestionAnswer(question) {
-    if (question.answer !== undefined) return question.answer;
-    if (question.correctAnswer !== undefined) return question.correctAnswer;
-    if (question.correct !== undefined) return question.correct;
-    return '';
+  function renderList() {
+    if (!container) return;
+    const progress = getProgress();
+
+    container.innerHTML = lessons.map((lesson, index) => {
+      const completed = Object.prototype.hasOwnProperty.call(progress, lesson.id);
+      const status = completed
+        ? '<span class="status-badge">Пройден · ' + escapeHtml(progress[lesson.id]) + '%</span>'
+        : '';
+      return '<article class="lesson-card" data-lesson-id="' + escapeHtml(lesson.id) + '">' +
+        '<div class="lesson-card-header"><div><span class="lesson-number">Урок ' +
+        (index + 1) + '</span><h3>' + escapeHtml(lesson.title) + '</h3></div>' +
+        status + '</div><p class="lesson-description">' +
+        escapeHtml(lesson.summary) + '</p>' +
+        '<button class="button button-primary" type="button" data-open-lesson="' +
+        escapeHtml(lesson.id) + '">' +
+        (completed ? 'Повторить урок' : 'Открыть урок') + '</button></article>';
+    }).join('');
+
+    updateCounter();
   }
 
   function renderQuestion(question, lessonId, index) {
-    const q = question && typeof question === 'object' ? question : {};
-    const type = q.type || 'radio';
-    const name = 'question-' + lessonId + '-' + index;
-    const id = q.id || name;
-    const prompt = q.question || q.text || 'Выберите ответ';
-    let answer = getQuestionAnswer(q);
-    const options = Array.isArray(q.options) ? q.options : [];
-    // В исходных учебных данных radio/checkbox ответы могут задаваться индексами вариантов.
-    if (type === 'radio' && Number.isInteger(answer) && options[answer] !== undefined) {
-      answer = typeof options[answer] === 'object'
-        ? (options[answer].value ?? options[answer].text ?? options[answer].label ?? '')
-        : options[answer];
-    } else if (type === 'checkbox' && Array.isArray(answer)) {
-      answer = answer.map((index) => Number.isInteger(index) && options[index] !== undefined
-        ? (typeof options[index] === 'object'
-          ? (options[index].value ?? options[index].text ?? options[index].label ?? '')
-          : options[index])
-        : index);
-    }
-
+    const item = question && typeof question === 'object' ? question : {};
+    const type = item.type || '';
+    const name = 'lesson-' + lessonId + '-question-' + index;
+    const prompt = item.question || 'Вопрос ' + (index + 1);
+    const options = Array.isArray(item.options) ? item.options : [];
     let controls = '';
+
     if (type === 'text') {
-      controls = '<input class="quiz-text-input" type="text" name="' + escapeHtml(name) +
-        '" autocomplete="off" aria-label="' + escapeHtml(prompt) + '">';
+      controls = '<input class="quiz-text-input" type="text" name="' +
+        escapeHtml(name) + '" autocomplete="off" aria-label="' +
+        escapeHtml(prompt) + '" data-answer-input>';
+    } else if (type === 'radio' || type === 'checkbox') {
+      const inputType = type === 'checkbox' ? 'checkbox' : 'radio';
+      controls = options.map((option, optionIndex) =>
+        '<label class="quiz-option" data-option-index="' + optionIndex +
+        '" style="display:flex;align-items:center;gap:10px;padding:10px 12px;' +
+        'margin:6px 0;border:1px solid var(--border);border-radius:10px;">' +
+        '<input type="' + inputType + '" name="' + escapeHtml(name) +
+        '" value="' + optionIndex + '" data-answer-input>' +
+        '<span>' + escapeHtml(option) + '</span></label>'
+      ).join('');
     } else {
-      controls = options.map((option, optionIndex) => {
-        const value = typeof option === 'object' ? (option.value ?? option.text ?? option.label ?? '') : option;
-        const label = typeof option === 'object' ? (option.label ?? option.text ?? option.value ?? '') : option;
-        const inputType = type === 'checkbox' ? 'checkbox' : 'radio';
-        return '<label class="quiz-option"><input type="' + inputType + '" name="' + escapeHtml(name) +
-          (inputType === 'checkbox' ? '[]' : '') + '" value="' + escapeHtml(value) +
-          '"><span>' + escapeHtml(label) + '</span></label>';
-      }).join('');
+      controls = '<p>Неизвестный тип вопроса.</p>';
     }
 
-    return '<fieldset class="quiz-question" data-question-id="' + escapeHtml(id) +
-      '" data-question-type="' + escapeHtml(type) + '" data-answer="' +
-      escapeHtml(JSON.stringify(answer)) + '" data-explanation="' +
-      escapeHtml(q.explanation || '') + '"><legend>' + escapeHtml(prompt) +
-      '</legend><div class="quiz-options">' + controls +
-      '</div><p class="quiz-feedback" aria-live="polite"></p></fieldset>';
+    return '<fieldset class="quiz-question" data-question-type="' +
+      escapeHtml(type) + '" data-answer="' +
+      escapeHtml(JSON.stringify(item.answer)) + '" data-explanation="' +
+      escapeHtml(item.explanation || '') +
+      '" style="min-width:0;padding:16px;border:1px solid var(--border);border-radius:12px;">' +
+      '<legend style="padding:0 6px;font-weight:700;">' + (index + 1) +
+      '. ' + escapeHtml(prompt) + '</legend><div class="quiz-options">' +
+      controls + '</div><p class="quiz-feedback" aria-live="polite"></p></fieldset>';
   }
 
-  function renderLesson(lesson, index) {
-    const progress = window.MemoryStorage ? window.MemoryStorage.getProgress() : { lessons: {} };
-    const saved = progress.lessons[lesson.id] || {};
-    const completed = saved.completed === true;
-    const difficultyLabels = { beginner: 'Новичок', amateur: 'Любитель', pro: 'Профи' };
-    const content = lesson.content.map(renderContentBlock).join('');
+  function renderDetail(lesson) {
+    if (!container) return;
+
+    const index = lessons.indexOf(lesson);
     const questions = lesson.questions.map((question, questionIndex) =>
       renderQuestion(question, lesson.id, questionIndex)
     ).join('');
 
-    return '<article class="lesson-card" data-lesson-id="' + escapeHtml(lesson.id) + '">' +
-      '<div class="lesson-card-header"><div><span class="lesson-number">Урок ' + (index + 1) +
-      '</span><h3>' + escapeHtml(lesson.title) + '</h3></div>' +
-      (completed ? '<span class="status-badge">Пройден</span>' : '') + '</div>' +
-      '<p class="lesson-description">' + escapeHtml(lesson.description) + '</p>' +
-      '<div class="lesson-meta">' +
-      (lesson.duration ? '<span>' + escapeHtml(lesson.duration) + '</span>' : '') +
-      (lesson.difficulty ? '<span>' + escapeHtml(difficultyLabels[lesson.difficulty] || lesson.difficulty) + '</span>' : '') +
-      '</div><div class="lesson-content">' + content + '</div>' +
-      (questions ? '<form class="lesson-quiz" data-lesson-quiz="' + escapeHtml(lesson.id) +
-        '"><h4>Проверьте себя</h4>' + questions +
-        '<button class="button button-primary quiz-check-button" type="submit">Проверить ответы</button>' +
-        '<p class="quiz-result" aria-live="polite"></p></form>' : '') +
+    container.innerHTML =
+      '<article class="lesson-card lesson-detail" data-lesson-id="' +
+      escapeHtml(lesson.id) + '">' +
+      '<button class="button button-secondary" type="button" data-back-to-lessons ' +
+      'style="margin-bottom:18px;">← Ко всем урокам</button>' +
+      '<div class="lesson-card-header"><div><span class="lesson-number">Урок ' +
+      (index + 1) + '</span><h3>' + escapeHtml(lesson.title) +
+      '</h3></div></div>' +
+      (lesson.summary ? '<p class="lesson-description">' +
+        escapeHtml(lesson.summary) + '</p>' : '') +
+      '<section class="lesson-content"><h4>Теория</h4><p>' +
+      escapeHtml(lesson.theory) + '</p></section>' +
+      (lesson.example
+        ? '<section class="lesson-content lesson-example"><h4>Пример</h4><p>' +
+          escapeHtml(lesson.example) + '</p></section>'
+        : '') +
+      (lesson.svg
+        ? '<div class="lesson-svg" aria-label="Инфографика к уроку">' +
+          lesson.svg + '</div>'
+        : '') +
+      (questions
+        ? '<form class="lesson-quiz quiz-form" data-lesson-quiz="' +
+          escapeHtml(lesson.id) + '"><h4>Проверьте знания</h4>' +
+          questions +
+          '<button class="button button-primary quiz-check-button" type="submit">' +
+          'Проверить тест</button><p class="quiz-result" aria-live="polite"></p></form>'
+        : '<p class="empty-state">Для этого урока пока нет вопросов.</p>') +
       '</article>';
+
+    container.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  function isCorrect(actual, expected, type) {
-    const normalize = (value) => String(value).trim().toLocaleLowerCase('ru');
-    if (type === 'checkbox') {
-      const expectedValues = (Array.isArray(expected) ? expected : [expected]).map(normalize).sort();
-      const actualValues = (Array.isArray(actual) ? actual : [actual]).map(normalize).sort();
-      return expectedValues.length === actualValues.length &&
-        expectedValues.every((value, index) => value === actualValues[index]);
+  function normalizeText(value) {
+    return String(value == null ? '' : value).trim().toLocaleLowerCase('ru-RU');
+  }
+
+  function readAnswer(question) {
+    try {
+      return JSON.parse(question.dataset.answer);
+    } catch (error) {
+      return question.dataset.answer;
     }
-    const accepted = Array.isArray(expected) ? expected : [expected];
-    return accepted.some((value) => normalize(value) === normalize(actual));
+  }
+
+  function isCorrect(type, actual, expected) {
+    if (type === 'radio') {
+      return Number(actual) === Number(expected);
+    }
+
+    if (type === 'checkbox') {
+      if (!Array.isArray(actual) || !Array.isArray(expected)) return false;
+      if (actual.length !== expected.length) return false;
+      const selected = actual.map(Number).sort((a, b) => a - b);
+      const correct = expected.map(Number).sort((a, b) => a - b);
+      return selected.every((value, index) => value === correct[index]);
+    }
+
+    if (type === 'text') {
+      return normalizeText(actual) === normalizeText(expected);
+    }
+
+    return false;
+  }
+
+  function highlightAnswer(question, type, expected, correct) {
+    question.style.borderColor = correct ? 'var(--success)' : 'var(--error)';
+    const inputs = Array.from(question.querySelectorAll('[data-answer-input]'));
+
+    if (type === 'text') {
+      if (inputs[0]) {
+        inputs[0].style.borderColor = correct ? 'var(--success)' : 'var(--error)';
+        inputs[0].style.outlineColor = correct ? 'var(--success)' : 'var(--error)';
+      }
+    } else {
+      const correctIndexes = type === 'checkbox'
+        ? (Array.isArray(expected) ? expected.map(Number) : [])
+        : [Number(expected)];
+
+      inputs.forEach((input) => {
+        const label = input.closest('.quiz-option');
+        if (!label) return;
+        const isRight = correctIndexes.includes(Number(input.value));
+        const isWrongSelection = input.checked && !isRight;
+
+        if (isRight) {
+          label.style.borderColor = 'var(--success)';
+          label.style.backgroundColor = 'var(--success-bg)';
+        } else if (isWrongSelection) {
+          label.style.borderColor = 'var(--error)';
+          label.style.backgroundColor = 'var(--error-bg)';
+        } else {
+          label.style.borderColor = 'var(--border)';
+          label.style.backgroundColor = 'transparent';
+        }
+      });
+    }
+
+    const feedback = question.querySelector('.quiz-feedback');
+    if (feedback) {
+      feedback.textContent = (correct ? 'Верно. ' : 'Неверно. ') +
+        (question.dataset.explanation || (correct
+          ? 'Отличная работа!'
+          : 'Посмотрите на подсвеченные правильные варианты.'));
+      feedback.style.color = correct ? 'var(--success)' : 'var(--error)';
+    }
   }
 
   function checkQuiz(form) {
@@ -213,100 +229,131 @@
 
     questions.forEach((question) => {
       const type = question.dataset.questionType;
-      const inputs = Array.from(question.querySelectorAll('input'));
-      const selected = inputs.filter((input) => input.checked);
-      const actual = type === 'text'
-        ? (inputs[0] ? inputs[0].value : '')
-        : (type === 'checkbox' ? selected.map((input) => input.value) : (selected[0] ? selected[0].value : ''));
-      let expected = [];
-      try {
-        expected = JSON.parse(question.dataset.answer || '""');
-      } catch (error) {
-        expected = question.dataset.answer || '';
+      const inputs = Array.from(question.querySelectorAll('[data-answer-input]'));
+      const expected = readAnswer(question);
+      let actual;
+
+      if (type === 'text') {
+        actual = inputs[0] ? inputs[0].value : '';
+      } else if (type === 'checkbox') {
+        actual = inputs.filter((input) => input.checked)
+          .map((input) => Number(input.value));
+      } else {
+        const selected = inputs.find((input) => input.checked);
+        actual = selected ? Number(selected.value) : NaN;
       }
 
-      const correct = isCorrect(actual, expected, type);
+      const correct = isCorrect(type, actual, expected);
       if (correct) correctCount += 1;
-
-      const feedback = question.querySelector('.quiz-feedback');
-      feedback.textContent = (correct ? 'Верно. ' : 'Пока неверно. ') +
-        (question.dataset.explanation || (correct ? 'Отличная работа!' : 'Попробуйте ещё раз.'));
-      feedback.classList.toggle('is-correct', correct);
-      feedback.classList.toggle('is-error', !correct);
-      question.classList.toggle('is-correct', correct);
-      question.classList.toggle('is-error', !correct);
+      highlightAnswer(question, type, expected, correct);
     });
 
-    const percent = questions.length ? Math.round((correctCount / questions.length) * 100) : 100;
+    const total = questions.length;
+    const percent = total ? Math.round(correctCount / total * 100) : 0;
     const result = form.querySelector('.quiz-result');
-    result.textContent = 'Результат: ' + correctCount + ' из ' + questions.length + ' (' + percent + '%).';
 
-    if (questions.length && correctCount === questions.length) {
-      const lessonId = form.dataset.lessonQuiz;
-      if (window.MemoryStorage) {
-        window.MemoryStorage.updateLessonProgress(lessonId, {
-          completed: true,
-          score: percent,
-          completedAt: new Date().toISOString()
-        });
-      }
-      const card = form.closest('.lesson-card');
-      if (card && !card.querySelector('.status-badge')) {
-        const header = card.querySelector('.lesson-card-header');
-        if (header) header.insertAdjacentHTML('beforeend', '<span class="status-badge">Пройден</span>');
-      }
-      updateCounter();
+    if (result) {
+      result.textContent = 'Результат: ' + correctCount + ' из ' +
+        total + ' (' + percent + '%).';
+      result.style.color = percent === 100 ? 'var(--success)' : 'var(--text-main)';
+      result.style.fontWeight = '700';
     }
-  }
 
-  function updateCounter() {
-    if (!counter || !Array.isArray(window.MemoryLessons)) return;
-    const progress = window.MemoryStorage ? window.MemoryStorage.getProgress() : { lessons: {} };
-    const completed = window.MemoryLessons.filter((lesson) =>
-      progress.lessons[lesson.id] && progress.lessons[lesson.id].completed
-    ).length;
-    counter.textContent = completed + ' из ' + window.MemoryLessons.length + ' пройдено';
-  }
+    if (window.StorageManager &&
+        typeof window.StorageManager.saveLessonResult === 'function') {
+      const saved = window.StorageManager.saveLessonResult(
+        form.dataset.lessonQuiz,
+        percent
+      );
+      if (saved === false && result) {
+        result.textContent += ' Не удалось сохранить результат.';
+      }
+    } else if (result) {
+      result.textContent += ' Хранилище прогресса недоступно.';
+    }
 
-  function renderLessons(lessons) {
-    if (!container) return;
-    window.MemoryLessons = lessons;
-    container.innerHTML = lessons.map(renderLesson).join('');
-    container.addEventListener('submit', (event) => {
-      const form = event.target.closest('.lesson-quiz');
-      if (!form) return;
-      event.preventDefault();
-      checkQuiz(form);
-    });
     updateCounter();
   }
 
-  async function initLessons() {
-    if (!container) return;
-    container.innerHTML = '<p class="loading-message">Загружаем уроки…</p>';
+  function handleClick(event) {
+    const openButton = event.target.closest('[data-open-lesson]');
+    if (openButton) {
+      const lesson = lessons.find((item) =>
+        item.id === openButton.dataset.openLesson
+      );
+      if (lesson) renderDetail(lesson);
+      return;
+    }
 
-    try {
-      const response = await fetch(DATA_URL, { cache: 'no-cache' });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      const data = await response.json();
-      const lessons = Array.isArray(data) ? data : (Array.isArray(data.lessons) ? data.lessons : []);
-      if (!lessons.length) throw new Error('Файл не содержит списка уроков');
-      renderLessons(lessons.map(normalizeLesson));
-    } catch (error) {
-      console.warn('[MemoryLab] Не удалось загрузить lessons.json:', error);
-      renderLessons(FALLBACK_LESSONS.map(normalizeLesson));
-      const notice = document.createElement('p');
-      notice.className = 'data-fallback-notice';
-      notice.textContent = 'Показаны встроенные учебные примеры: файл data/lessons.json пока недоступен.';
-      container.prepend(notice);
+    if (event.target.closest('[data-back-to-lessons]')) {
+      renderList();
+      return;
+    }
+
+    if (event.target.closest('[data-retry-lessons]')) {
+      init();
     }
   }
 
-  window.MemoryLessonsModule = Object.freeze({ init: initLessons, render: renderLessons });
+  function handleSubmit(event) {
+    const form = event.target.closest('.lesson-quiz');
+    if (!form) return;
+    event.preventDefault();
+    checkQuiz(form);
+  }
+
+  async function init() {
+    if (!container) return;
+
+    container.innerHTML =
+      '<div class="loading-state"><span class="loading-icon" aria-hidden="true">📖</span>' +
+      '<p>Загружаем учебные материалы...</p></div>';
+
+    try {
+      const response = await fetch(DATA_URL);
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
+      }
+
+      const data = await response.json();
+      const source = Array.isArray(data)
+        ? data
+        : (Array.isArray(data.lessons) ? data.lessons : []);
+
+      if (!source.length) {
+        throw new Error('В lessons.json не найден массив уроков.');
+      }
+
+      lessons = source.slice(0, 5).map(normalizeLesson);
+      window.MemoryLessons = lessons;
+      renderList();
+    } catch (error) {
+      console.error('[MemoryLab] Не удалось загрузить уроки:', error);
+      container.innerHTML =
+        '<div class="error-state"><span class="loading-icon" aria-hidden="true">⚠️</span>' +
+        '<p>Не удалось загрузить уроки. Проверьте доступность файла data/lessons.json.</p>' +
+        '<button class="button button-secondary" type="button" data-retry-lessons>' +
+        'Повторить загрузку</button></div>';
+    }
+  }
+
+  if (container) {
+    container.addEventListener('click', handleClick);
+    container.addEventListener('submit', handleSubmit);
+  }
+
+  window.MemoryLessonsModule = Object.freeze({
+    init: init,
+    render: renderList,
+    open: function (lessonId) {
+      const lesson = lessons.find((item) => item.id === String(lessonId));
+      if (lesson) renderDetail(lesson);
+    }
+  });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initLessons, { once: true });
+    document.addEventListener('DOMContentLoaded', init, { once: true });
   } else {
-    initLessons();
+    init();
   }
 })();
