@@ -7,128 +7,233 @@
   const difficultySelect = document.getElementById('game-difficulty');
   const categorySelect = document.getElementById('game-category');
 
+  const CATEGORIES = {
+    nature: 'Природа и явления',
+    objects: 'Предметы и механизмы',
+    abstract: 'Абстрактные понятия'
+  };
+
   const GAME_DEFINITIONS = [
-    { id: 'pairs', title: 'Поиск пар', description: 'Находи одинаковые карточки, запоминая их расположение.', icon: '🃏', instruction: 'Открывай карточки по две и находи совпадения.' },
-    { id: 'number', title: 'Запомни число', description: 'Тренируй кратковременную память и точность воспроизведения.', icon: '🔢', instruction: 'Запомни последовательность цифр и введи её после скрытия.' },
-    { id: 'words', title: 'Словесная цепочка', description: 'Запоминай слова и восстанавливай их в исходном порядке.', icon: '📝', instruction: 'Запомни слова, затем введи их в правильном порядке через запятую.' },
-    { id: 'matrix', title: 'Матрица памяти', description: 'Развивай зрительно-пространственную память.', icon: '▦', instruction: 'Запомни подсвеченные клетки и повтори их расположение.' }
+    {
+      id: 'pairs',
+      title: 'Поиск пар',
+      description: 'Находи одинаковые карточки, запоминая их расположение.',
+      icon: '🃏',
+      instruction: 'Открывай карточки по две и находи совпадающие слова.'
+    },
+    {
+      id: 'number',
+      title: 'Запомни число',
+      description: 'Запоминай числовые последовательности и воспроизводи их.',
+      icon: '🔢',
+      instruction: 'Запомни число, пока оно отображается, а затем введи его.'
+    },
+    {
+      id: 'words',
+      title: 'Словесная цепочка',
+      description: 'Запоминай последовательность слов и восстанавливай её.',
+      icon: '📝',
+      instruction: 'Запомни слова по порядку, затем выбери их в правильной последовательности.'
+    },
+    {
+      id: 'matrix',
+      title: 'Матрица памяти',
+      description: 'Тренируй зрительно-пространственную память.',
+      icon: '▦',
+      instruction: 'Запомни подсвеченные клетки и повтори узор.'
+    }
   ];
 
-  const FALLBACK_WORDS = {
-    animals: ['кошка', 'собака', 'тигр', 'слон', 'лиса', 'заяц', 'медведь', 'дельфин', 'орёл', 'жираф', 'волк', 'панда'],
-    objects: ['книга', 'часы', 'зеркало', 'карандаш', 'лампа', 'ключ', 'рюкзак', 'чашка', 'телефон', 'компас', 'зонт', 'чемодан'],
-    nature: ['облако', 'река', 'гора', 'лист', 'радуга', 'ветер', 'озеро', 'звезда', 'лес', 'камень', 'солнце', 'водопад']
-  };
-
   const DIFFICULTY = {
-    beginner: { label: 'Новичок', pairs: 4, digits: 4, words: 4, matrix: 4, grid: 3, display: 3500 },
-    amateur: { label: 'Любитель', pairs: 6, digits: 6, words: 6, matrix: 6, grid: 4, display: 2800 },
-    pro: { label: 'Профи', pairs: 8, digits: 8, words: 8, matrix: 8, grid: 5, display: 2200 }
+    beginner: {
+      label: 'Новичок',
+      pairColumns: 4,
+      pairRows: 3,
+      pairCount: 6,
+      digits: 4,
+      words: 4,
+      matrixSize: 3,
+      matrixCount: 4
+    },
+    amateur: {
+      label: 'Любитель',
+      pairColumns: 4,
+      pairRows: 4,
+      pairCount: 8,
+      digits: 7,
+      words: 6,
+      matrixSize: 4,
+      matrixCount: 6
+    },
+    pro: {
+      label: 'Профи',
+      pairColumns: 5,
+      pairRows: 4,
+      pairCount: 10,
+      digits: 10,
+      words: 9,
+      matrixSize: 5,
+      matrixCount: 9
+    }
   };
 
-  let wordBank = FALLBACK_WORDS;
-  let wordCategoryTitles = {};
+  const FALLBACK_WORDS = {
+    nature: [
+      'облако', 'река', 'гора', 'радуга', 'ветер', 'озеро',
+      'звезда', 'лес', 'камень', 'солнце', 'водопад', 'туман',
+      'молния', 'цветок', 'океан'
+    ],
+    objects: [
+      'книга', 'часы', 'зеркало', 'карандаш', 'лампа', 'ключ',
+      'рюкзак', 'чашка', 'телефон', 'компас', 'зонт', 'чемодан',
+      'велосипед', 'ножницы', 'фонарь'
+    ],
+    abstract: [
+      'свобода', 'память', 'доверие', 'внимание', 'смелость',
+      'гармония', 'мечта', 'знание', 'радость', 'терпение',
+      'энергия', 'надежда', 'мысль', 'честность', 'воображение'
+    ]
+  };
+
+  let wordBank = {};
   let activeGame = null;
+  let activeDifficulty = null;
+  let activeCategory = 'nature';
   let gameStartedAt = 0;
   let gameFinished = false;
+  let gameTimer = null;
   let pairState = null;
-  let matrixSelection = new Set();
+  let sequenceState = null;
+  let matrixState = null;
 
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
     })[char]);
   }
 
   function shuffle(items) {
     const result = items.slice();
-    for (let i = result.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [result[i], result[j]] = [result[j], result[i]];
+    for (let index = result.length - 1; index > 0; index -= 1) {
+      const randomIndex = Math.floor(Math.random() * (index + 1));
+      [result[index], result[randomIndex]] = [result[randomIndex], result[index]];
     }
     return result;
   }
 
   function getDifficulty() {
-    return DIFFICULTY[difficultySelect ? difficultySelect.value : 'beginner'] || DIFFICULTY.beginner;
+    const key = difficultySelect ? difficultySelect.value : 'beginner';
+    return DIFFICULTY[key] || DIFFICULTY.beginner;
   }
 
   function getCategory() {
-    return categorySelect ? categorySelect.value : 'all';
+    const key = categorySelect ? categorySelect.value : 'nature';
+    return Object.prototype.hasOwnProperty.call(CATEGORIES, key) ? key : 'nature';
   }
 
   function getWords(count) {
-    const selected = getCategory();
-    const groups = selected === 'all' ? Object.values(wordBank) : [wordBank[selected] || []];
-    const available = shuffle(groups.flat());
-    const fallback = shuffle(Object.values(FALLBACK_WORDS).flat());
-    const combined = available.concat(fallback.filter((word) => !available.includes(word)));
-    return combined.slice(0, count);
+    const selectedWords = wordBank[activeCategory] || FALLBACK_WORDS[activeCategory];
+    if (!selectedWords || selectedWords.length < count) {
+      throw new Error('В выбранной категории недостаточно слов для этой игры.');
+    }
+    return shuffle(selectedWords).slice(0, count);
   }
 
   function populateCategories() {
     if (!categorySelect) return;
-    const current = categorySelect.value;
-    const fallbackLabels = {
-      animals: 'Животные',
-      objects: 'Предметы',
-      nature: 'Природа',
-      abstract: 'Абстрактные понятия'
-    };
-    categorySelect.innerHTML = '<option value="all">Все категории</option>' +
-      Object.keys(wordBank).map((key) => {
-        const label = wordCategoryTitles[key] || fallbackLabels[key] || key;
-        return '<option value="' + escapeHtml(key) + '">' +
-          escapeHtml(label) + '</option>';
-      }).join('');
-    if (Array.from(categorySelect.options).some((option) => option.value === current)) {
-      categorySelect.value = current;
-    }
+    const previous = categorySelect.value;
+    categorySelect.innerHTML = Object.keys(CATEGORIES).map((key) =>
+      '<option value="' + key + '">' + CATEGORIES[key] + '</option>'
+    ).join('');
+
+    categorySelect.value = Object.prototype.hasOwnProperty.call(CATEGORIES, previous)
+      ? previous
+      : 'nature';
   }
 
   function renderGameCards() {
     if (!gamesContainer) return;
+
     gamesContainer.innerHTML = GAME_DEFINITIONS.map((game) =>
       '<article class="game-card" data-game-card="' + game.id + '">' +
-        '<div class="game-card-icon" aria-hidden="true">' + game.icon + '</div>' +
+        '<div class="game-card-header">' +
+          '<div class="game-icon" aria-hidden="true">' + game.icon + '</div>' +
+        '</div>' +
         '<h3>' + escapeHtml(game.title) + '</h3>' +
         '<p>' + escapeHtml(game.description) + '</p>' +
-        '<button type="button" class="button button-primary" data-start-game="' + game.id + '">Начать игру</button>' +
+        '<button type="button" class="button button-primary" data-start-game="' +
+          game.id + '">Начать игру</button>' +
       '</article>'
     ).join('');
   }
 
   function showWorkspace(game, content) {
     if (!workspace) return;
+
     workspace.hidden = false;
     workspace.innerHTML =
-      '<div class="game-workspace-header"><div><span class="section-label">ТРЕНАЖЁР</span>' +
-      '<h3>' + game.icon + ' ' + escapeHtml(game.title) + '</h3></div>' +
-      '<button type="button" class="button button-secondary" data-exit-game>К списку игр</button></div>' +
+      '<div class="game-workspace-header">' +
+        '<div><span class="section-label">ТРЕНАЖЁР</span>' +
+          '<h3>' + game.icon + ' ' + escapeHtml(game.title) + '</h3>' +
+          '<p class="game-meta">Уровень: ' + escapeHtml(activeDifficulty.label) +
+          ' · Категория: ' + escapeHtml(CATEGORIES[activeCategory]) + '</p>' +
+        '</div>' +
+        '<button type="button" class="button button-secondary" data-exit-game>' +
+          'К списку игр</button>' +
+      '</div>' +
       '<p class="game-instruction">' + escapeHtml(game.instruction) + '</p>' +
       '<div class="game-play-area">' + content + '</div>';
     workspace.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  function clearGameTimer() {
+    if (gameTimer !== null) {
+      window.clearTimeout(gameTimer);
+      gameTimer = null;
+    }
+  }
+
   function startGame(gameId) {
     const game = GAME_DEFINITIONS.find((item) => item.id === gameId);
     if (!game || !workspace) return;
+
+    clearGameTimer();
     activeGame = gameId;
+    activeDifficulty = getDifficulty();
+    activeCategory = getCategory();
     gameStartedAt = Date.now();
     gameFinished = false;
+    pairState = null;
+    sequenceState = null;
+    matrixState = null;
+
     if (gamesContainer) gamesContainer.hidden = true;
 
-    if (gameId === 'pairs') startPairs(game);
-    if (gameId === 'number') startNumber(game);
-    if (gameId === 'words') startWords(game);
-    if (gameId === 'matrix') startMatrix(game);
+    try {
+      if (gameId === 'pairs') startPairs(game);
+      if (gameId === 'number') startNumber(game);
+      if (gameId === 'words') startWords(game);
+      if (gameId === 'matrix') startMatrix(game);
+    } catch (error) {
+      console.error('[MemoryLab] Не удалось запустить игру:', error);
+      showWorkspace(game, '<div class="error-state"><p>' +
+        escapeHtml(error.message) + '</p></div>');
+    }
   }
 
   function returnToGames() {
+    clearGameTimer();
     activeGame = null;
+    activeDifficulty = null;
     gameFinished = false;
     pairState = null;
-    matrixSelection = new Set();
+    sequenceState = null;
+    matrixState = null;
+
     if (workspace) {
       workspace.hidden = true;
       workspace.innerHTML = '';
@@ -136,273 +241,498 @@
     if (gamesContainer) gamesContainer.hidden = false;
   }
 
-  function finishGame(score, won) {
-    if (gameFinished) return;
+  function finishGame(score, details) {
+    if (gameFinished || !activeGame || !workspace) return;
     gameFinished = true;
-    const difficulty = difficultySelect ? difficultySelect.value : 'beginner';
-    const durationSeconds = Math.max(1, Math.round((Date.now() - gameStartedAt) / 1000));
-    if (window.MemoryStorage) {
-      window.MemoryStorage.recordGameResult(activeGame, {
-        score,
-        won,
-        difficulty,
-        category: getCategory(),
-        durationSeconds
-      });
+    clearGameTimer();
+
+    const normalizedScore = Math.max(0, Math.min(100, Math.round(Number(score) || 0)));
+    const duration = Math.max(1, Math.round((Date.now() - gameStartedAt) / 1000));
+    const game = GAME_DEFINITIONS.find((item) => item.id === activeGame);
+    let saved = false;
+
+    if (window.StorageManager &&
+        typeof window.StorageManager.saveGameResult === 'function') {
+      saved = window.StorageManager.saveGameResult(
+        game ? game.title : activeGame,
+        activeDifficulty ? activeDifficulty.label : 'Новичок',
+        normalizedScore
+      );
     }
+
     const result = workspace.querySelector('.game-result');
     if (result) {
-      result.innerHTML = '<strong>' + (won ? 'Отлично! Задание выполнено.' : 'Попробуй ещё раз!') +
-        '</strong><span>Результат: ' + score + ' очков · ' + durationSeconds + ' сек.</span>' +
-        '<button type="button" class="button button-primary" data-restart-game>Играть ещё</button>';
+      result.innerHTML =
+        '<div class="game-result-content">' +
+          '<strong>' + (normalizedScore >= 80 ? 'Отличный результат!' :
+            normalizedScore >= 50 ? 'Хорошая попытка!' : 'Тренировка завершена!') +
+          '</strong>' +
+          '<span class="game-score">Ваш результат: ' + normalizedScore + ' из 100</span>' +
+          '<span class="game-duration">Время: ' + duration + ' сек.</span>' +
+          (details ? '<p>' + escapeHtml(details) + '</p>' : '') +
+          (!saved ? '<p class="game-save-warning">Не удалось сохранить результат в профиле.</p>' : '') +
+          '<button type="button" class="button button-primary" data-restart-game>' +
+            'Играть ещё</button>' +
+        '</div>';
     }
-    workspace.querySelectorAll('button, input').forEach((control) => {
-      if (!control.matches('[data-restart-game], [data-exit-game]')) control.disabled = true;
+
+    workspace.querySelectorAll('button, input, textarea').forEach((control) => {
+      if (!control.matches('[data-restart-game], [data-exit-game]')) {
+        control.disabled = true;
+      }
     });
   }
 
+  // Игра 1. Поиск пар.
   function startPairs(game) {
-    const count = getDifficulty().pairs;
-    const words = getWords(count);
-    const cards = shuffle(words.concat(words)).map((word, index) => ({ id: index, word, open: false, matched: false }));
-    pairState = { cards, opened: [], matches: 0, moves: 0, locked: false };
-    const markup = '<p class="game-progress">Найдено пар: <span data-pair-count>0</span> из ' + count +
-      ' · Ходы: <span data-pair-moves>0</span></p><div class="memory-card-grid" style="--card-columns:4">' +
-      cards.map((card) => '<button type="button" class="memory-card" data-card-id="' + card.id +
-        '" aria-label="Закрытая карточка"><span>?</span></button>').join('') +
-      '</div><div class="game-result" aria-live="polite"></div>';
-    showWorkspace(game, markup);
+    const config = activeDifficulty;
+    const words = getWords(config.pairCount);
+    const cards = shuffle(words.concat(words)).map((word, index) => ({
+      id: index,
+      word: word,
+      open: false,
+      matched: false
+    }));
+
+    pairState = {
+      cards: cards,
+      opened: [],
+      matches: 0,
+      moves: 0,
+      locked: false
+    };
+
+    const cardMarkup = cards.map((card) =>
+      '<button type="button" class="memory-card" data-card-id="' + card.id +
+      '" aria-label="Закрытая карточка"><span>?</span></button>'
+    ).join('');
+
+    showWorkspace(game,
+      '<p class="game-progress">Найдено пар: <span data-pair-count>0</span> из ' +
+        config.pairCount + ' · Ходы: <span data-pair-moves>0</span></p>' +
+      '<div class="memory-card-grid" data-pair-grid style="--card-columns:' +
+        config.pairColumns + ';grid-template-columns:repeat(' + config.pairColumns +
+        ',minmax(0,1fr));">' + cardMarkup + '</div>' +
+      '<div class="game-result" aria-live="polite"></div>'
+    );
   }
 
   function flipPairCard(button) {
     if (!pairState || pairState.locked || gameFinished) return;
-    const card = pairState.cards.find((item) => item.id === Number(button.dataset.cardId));
+
+    const card = pairState.cards.find((item) =>
+      item.id === Number(button.dataset.cardId)
+    );
     if (!card || card.open || card.matched) return;
+
     card.open = true;
     button.classList.add('is-flipped');
     button.innerHTML = '<span>' + escapeHtml(card.word) + '</span>';
     button.setAttribute('aria-label', card.word);
-    pairState.opened.push({ card, button });
+    pairState.opened.push({ card: card, button: button });
 
-    if (pairState.opened.length === 2) {
-      pairState.moves += 1;
-      const [first, second] = pairState.opened;
-      if (first.card.word === second.card.word) {
-        first.card.matched = true;
-        second.card.matched = true;
-        first.button.classList.add('is-matched');
-        second.button.classList.add('is-matched');
-        pairState.matches += 1;
-        pairState.opened = [];
-        workspace.querySelector('[data-pair-count]').textContent = pairState.matches;
-        workspace.querySelector('[data-pair-moves]').textContent = pairState.moves;
-        if (pairState.matches === pairState.cards.length / 2) {
-          finishGame(Math.max(100, 1000 - pairState.moves * 20), true);
-        }
-      } else {
-        pairState.locked = true;
-        workspace.querySelector('[data-pair-moves]').textContent = pairState.moves;
-        window.setTimeout(() => {
-          pairState.opened.forEach(({ card: item, button: element }) => {
-            item.open = false;
-            element.classList.remove('is-flipped');
-            element.innerHTML = '<span>?</span>';
-            element.setAttribute('aria-label', 'Закрытая карточка');
-          });
-          pairState.opened = [];
-          pairState.locked = false;
-        }, 850);
+    if (pairState.opened.length !== 2) return;
+
+    pairState.moves += 1;
+    const first = pairState.opened[0];
+    const second = pairState.opened[1];
+    const movesCounter = workspace.querySelector('[data-pair-moves]');
+    if (movesCounter) movesCounter.textContent = pairState.moves;
+
+    if (first.card.word === second.card.word) {
+      first.card.matched = true;
+      second.card.matched = true;
+      first.button.classList.add('is-matched');
+      second.button.classList.add('is-matched');
+      first.button.disabled = true;
+      second.button.disabled = true;
+      pairState.matches += 1;
+      pairState.opened = [];
+
+      const matchCounter = workspace.querySelector('[data-pair-count]');
+      if (matchCounter) matchCounter.textContent = pairState.matches;
+
+      if (pairState.matches === activeDifficulty.pairCount) {
+        const perfectMoves = activeDifficulty.pairCount;
+        const extraMoves = Math.max(0, pairState.moves - perfectMoves);
+        const score = Math.max(0, 100 - extraMoves * 4);
+        finishGame(score, 'Найдено ' + pairState.matches + ' пар за ' +
+          pairState.moves + ' ходов.');
       }
+    } else {
+      pairState.locked = true;
+      gameTimer = window.setTimeout(() => {
+        if (!pairState || gameFinished) return;
+        pairState.opened.forEach((entry) => {
+          entry.card.open = false;
+          entry.button.classList.remove('is-flipped');
+          entry.button.innerHTML = '<span>?</span>';
+          entry.button.setAttribute('aria-label', 'Закрытая карточка');
+        });
+        pairState.opened = [];
+        pairState.locked = false;
+        gameTimer = null;
+      }, 850);
     }
   }
 
+  // Игра 2. Запомни число.
   function startNumber(game) {
-    const count = getDifficulty().digits;
-    const sequence = Array.from({ length: count }, () => Math.floor(Math.random() * 10)).join('');
-    showWorkspace(game, '<div class="number-display" data-number-display>' + sequence +
-      '</div><p class="game-hint">Запомни число. Оно исчезнет через несколько секунд.</p>' +
-      '<form class="game-answer-form" data-number-form hidden><label for="number-answer">Введи последовательность</label>' +
-      '<input id="number-answer" type="text" inputmode="numeric" autocomplete="off" maxlength="' + count +
-      '" required><button class="button button-primary" type="submit">Проверить</button></form>' +
-      '<div class="game-result" aria-live="polite"></div>');
-    window.setTimeout(() => {
+    const length = activeDifficulty.digits;
+    const firstDigit = String(Math.floor(Math.random() * 9) + 1);
+    let sequence = firstDigit;
+
+    while (sequence.length < length) {
+      sequence += String(Math.floor(Math.random() * 10));
+    }
+
+    showWorkspace(game,
+      '<div class="number-display" data-number-display>' + sequence + '</div>' +
+      '<p class="game-hint" data-number-hint>Запомни число. Оно исчезнет через 3 секунды.</p>' +
+      '<form class="game-answer-form" data-number-form hidden>' +
+        '<label for="number-answer">Введи последовательность из ' + length + ' цифр</label>' +
+        '<input id="number-answer" type="text" inputmode="numeric" pattern="[0-9]{' +
+          length + '}" maxlength="' + length + '" autocomplete="off" required>' +
+        '<button class="button button-primary" type="submit">Проверить</button>' +
+      '</form>' +
+      '<div class="game-result" aria-live="polite"></div>'
+    );
+
+    gameTimer = window.setTimeout(() => {
       if (activeGame !== 'number' || gameFinished) return;
       const display = workspace.querySelector('[data-number-display]');
       const form = workspace.querySelector('[data-number-form]');
+      const hint = workspace.querySelector('[data-number-hint]');
       if (!display || !form) return;
-      display.textContent = '••••••';
+
+      display.textContent = '••••••••••';
       display.classList.add('is-hidden');
       form.hidden = false;
+      if (hint) hint.textContent = 'Введи число по памяти.';
       form.querySelector('input').focus();
       form.dataset.expected = sequence;
-    }, getDifficulty().display);
+      gameTimer = null;
+    }, 3000);
   }
 
+  function evaluateNumber(form) {
+    const expected = form.dataset.expected || '';
+    const input = form.querySelector('input');
+    const actual = input ? input.value.replace(/\s/g, '') : '';
+    let correctDigits = 0;
+
+    for (let index = 0; index < expected.length; index += 1) {
+      if (actual[index] === expected[index]) correctDigits += 1;
+    }
+
+    const score = Math.round(correctDigits / expected.length * 100);
+    const exact = actual === expected;
+    finishGame(score, exact
+      ? 'Число воспроизведено без ошибок.'
+      : 'Правильное число: ' + expected + '. Совпало цифр на своих местах: ' +
+        correctDigits + ' из ' + expected.length + '.');
+  }
+
+  // Игра 3. Словесная цепочка.
   function startWords(game) {
-    const words = getWords(getDifficulty().words);
-    showWorkspace(game, '<div class="word-display" data-word-display>' +
-      words.map((word) => '<span class="word-chip">' + escapeHtml(word) + '</span>').join('') +
-      '</div><p class="game-hint">Запомни слова и их порядок.</p>' +
-      '<form class="game-answer-form" data-words-form hidden><label for="words-answer">Введи слова через запятую</label>' +
-      '<textarea id="words-answer" rows="3" required placeholder="Первое слово, второе слово…"></textarea>' +
-      '<button class="button button-primary" type="submit">Проверить</button></form>' +
-      '<div class="game-result" aria-live="polite"></div>');
-    window.setTimeout(() => {
-      if (activeGame !== 'words' || gameFinished) return;
-      const display = workspace.querySelector('[data-word-display]');
-      const form = workspace.querySelector('[data-words-form]');
-      if (!display || !form) return;
-      display.innerHTML = '<span class="memory-hidden-message">Время воспроизвести цепочку</span>';
-      form.hidden = false;
-      form.dataset.expected = JSON.stringify(words);
-      form.querySelector('textarea').focus();
-    }, getDifficulty().display);
+    const words = getWords(activeDifficulty.words);
+    sequenceState = {
+      words: words,
+      shownIndex: 0,
+      selected: [],
+      phase: 'show'
+    };
+
+    showWorkspace(game,
+      '<div class="word-sequence-display" data-word-display>' +
+        '<span class="sequence-counter" data-sequence-counter>Слово 1 из ' +
+          words.length + '</span>' +
+        '<strong data-current-word>' + escapeHtml(words[0]) + '</strong>' +
+      '</div>' +
+      '<p class="game-hint" data-words-hint>Каждое слово показывается 1,5 секунды.</p>' +
+      '<div class="sequence-choice-area" data-sequence-choices hidden></div>' +
+      '<p class="game-progress" data-sequence-progress hidden></p>' +
+      '<div class="game-result" aria-live="polite"></div>'
+    );
+
+    showNextSequenceWord();
   }
 
+  function showNextSequenceWord() {
+    if (!sequenceState || gameFinished) return;
+
+    const state = sequenceState;
+    const wordElement = workspace.querySelector('[data-current-word]');
+    const counter = workspace.querySelector('[data-sequence-counter]');
+
+    if (state.shownIndex >= state.words.length) {
+      state.phase = 'answer';
+      beginSequenceAnswer();
+      return;
+    }
+
+    if (wordElement) wordElement.textContent = state.words[state.shownIndex];
+    if (counter) {
+      counter.textContent = 'Слово ' + (state.shownIndex + 1) +
+        ' из ' + state.words.length;
+    }
+
+    state.shownIndex += 1;
+    gameTimer = window.setTimeout(showNextSequenceWord, 1500);
+  }
+
+  function beginSequenceAnswer() {
+    if (!sequenceState || gameFinished) return;
+
+    const state = sequenceState;
+    const display = workspace.querySelector('[data-word-display]');
+    const hint = workspace.querySelector('[data-words-hint]');
+    const choices = workspace.querySelector('[data-sequence-choices]');
+    const progress = workspace.querySelector('[data-sequence-progress]');
+
+    if (display) {
+      display.innerHTML = '<strong>Восстанови последовательность</strong>';
+    }
+    if (hint) {
+      hint.textContent = 'Нажимай на слова в том порядке, в котором они появлялись.';
+    }
+    if (!choices) return;
+
+    const shuffledWords = shuffle(state.words.map((word, index) => ({
+      id: index,
+      word: word
+    })));
+
+    choices.hidden = false;
+    choices.innerHTML = shuffledWords.map((item) =>
+      '<button type="button" class="sequence-word" data-sequence-word="' +
+      item.id + '">' + escapeHtml(item.word) + '</button>'
+    ).join('');
+
+    if (progress) {
+      progress.hidden = false;
+      progress.textContent = 'Выбрано: 0 из ' + state.words.length;
+    }
+  }
+
+  function selectSequenceWord(button) {
+    if (!sequenceState || sequenceState.phase !== 'answer' || gameFinished) return;
+
+    const index = Number(button.dataset.sequenceWord);
+    if (sequenceState.selected.includes(index)) return;
+
+    sequenceState.selected.push(index);
+    button.disabled = true;
+    button.classList.add('is-selected');
+
+    const progress = workspace.querySelector('[data-sequence-progress]');
+    if (progress) {
+      progress.textContent = 'Выбрано: ' + sequenceState.selected.length +
+        ' из ' + sequenceState.words.length;
+    }
+
+    if (sequenceState.selected.length === sequenceState.words.length) {
+      const correctCount = sequenceState.selected.reduce((count, wordIndex, position) =>
+        count + (wordIndex === position ? 1 : 0), 0);
+      const score = Math.round(correctCount / sequenceState.words.length * 100);
+      finishGame(score, 'Правильно расположено слов: ' + correctCount +
+        ' из ' + sequenceState.words.length + '.');
+    }
+  }
+
+  // Игра 4. Матрица памяти.
   function startMatrix(game) {
-    const size = getDifficulty().grid;
+    const size = activeDifficulty.matrixSize;
     const total = size * size;
-    const count = getDifficulty().matrix;
-    const targets = new Set(shuffle(Array.from({ length: total }, (_, index) => index)).slice(0, count));
-    matrixSelection = new Set();
-    showWorkspace(game, '<p class="game-progress">Размер поля: ' + size + ' × ' + size +
-      ' · Клеток для запоминания: ' + count + '</p><div class="matrix-grid" data-matrix-grid style="--matrix-size:' +
-      size + '">' + Array.from({ length: total }, (_, index) =>
-        '<button type="button" class="matrix-cell' + (targets.has(index) ? ' is-target' : '') +
-        '" data-cell="' + index + '" aria-label="Клетка ' + (index + 1) + '"></button>'
-      ).join('') + '</div><p class="game-hint" data-matrix-hint>Запомни подсвеченные клетки.</p>' +
-      '<button type="button" class="button button-primary" data-matrix-ready disabled>Готово</button>' +
-      '<div class="game-result" aria-live="polite"></div>');
-    window.setTimeout(() => {
-      if (activeGame !== 'matrix' || gameFinished) return;
-      const grid = workspace.querySelector('[data-matrix-grid]');
-      const ready = workspace.querySelector('[data-matrix-ready]');
-      if (!grid || !ready) return;
-      grid.querySelectorAll('.matrix-cell').forEach((cell) => cell.classList.remove('is-target'));
-      workspace.querySelector('[data-matrix-hint]').textContent = 'Отметь клетки, которые были подсвечены.';
-      ready.disabled = false;
-      ready.dataset.targets = JSON.stringify(Array.from(targets));
-    }, getDifficulty().display);
+    const count = activeDifficulty.matrixCount;
+    const targets = shuffle(Array.from({ length: total }, (_, index) => index))
+      .slice(0, count);
+
+    matrixState = {
+      targets: new Set(targets),
+      selected: new Set(),
+      phase: 'memorize'
+    };
+
+    const cells = Array.from({ length: total }, (_, index) =>
+      '<button type="button" class="matrix-cell is-target" data-cell="' +
+      index + '" aria-label="Клетка ' + (index + 1) + '"></button>'
+    ).join('');
+
+    showWorkspace(game,
+      '<p class="game-progress">Поле ' + size + ' × ' + size +
+        ' · Запомни ' + count + ' клеток</p>' +
+      '<div class="matrix-grid" data-matrix-grid style="--matrix-size:' + size +
+        ';grid-template-columns:repeat(' + size + ',minmax(0,1fr));">' +
+        cells + '</div>' +
+      '<p class="game-hint" data-matrix-hint>Запомни подсвеченные клетки.</p>' +
+      '<div class="game-result" aria-live="polite"></div>'
+    );
+
+    gameTimer = window.setTimeout(() => {
+      if (!matrixState || activeGame !== 'matrix' || gameFinished) return;
+
+      matrixState.phase = 'recall';
+      workspace.querySelectorAll('.matrix-cell').forEach((cell) => {
+        cell.classList.remove('is-target');
+      });
+
+      const hint = workspace.querySelector('[data-matrix-hint]');
+      if (hint) hint.textContent = 'Теперь выбери клетки, которые были подсвечены.';
+      gameTimer = null;
+    }, 2000);
+  }
+
+  function toggleMatrixCell(button) {
+    if (!matrixState || matrixState.phase !== 'recall' || gameFinished) return;
+
+    const index = Number(button.dataset.cell);
+    if (matrixState.selected.has(index)) {
+      matrixState.selected.delete(index);
+      button.classList.remove('is-selected');
+    } else {
+      matrixState.selected.add(index);
+      button.classList.add('is-selected');
+    }
+
+    if (matrixState.selected.size === matrixState.targets.size) {
+      evaluateMatrix();
+    }
   }
 
   function evaluateMatrix() {
-    const ready = workspace.querySelector('[data-matrix-ready]');
-    if (!ready || gameFinished) return;
-    const expected = new Set(JSON.parse(ready.dataset.targets || '[]'));
-    const union = new Set([...expected, ...matrixSelection]);
-    let intersection = 0;
-    expected.forEach((value) => { if (matrixSelection.has(value)) intersection += 1; });
-    const exact = intersection === expected.size && matrixSelection.size === expected.size;
-    const score = Math.round((intersection / Math.max(1, union.size)) * 1000);
+    if (!matrixState || gameFinished) return;
+
+    let correct = 0;
+    matrixState.targets.forEach((index) => {
+      if (matrixState.selected.has(index)) correct += 1;
+    });
+
+    const score = Math.round(correct / matrixState.targets.size * 100);
+
     workspace.querySelectorAll('.matrix-cell').forEach((cell) => {
       const index = Number(cell.dataset.cell);
-      if (expected.has(index)) cell.classList.add('is-target');
-      if (matrixSelection.has(index) && !expected.has(index)) cell.classList.add('is-wrong');
+      if (matrixState.targets.has(index)) {
+        cell.classList.add('is-target');
+      } else if (matrixState.selected.has(index)) {
+        cell.classList.add('is-wrong');
+      }
     });
-    finishGame(score, exact);
+
+    finishGame(score, 'Верно отмечено клеток: ' + correct +
+      ' из ' + matrixState.targets.size + '.');
+  }
+
+  function handleGamesClick(event) {
+    const startButton = event.target.closest('[data-start-game]');
+    if (startButton) startGame(startButton.dataset.startGame);
   }
 
   function handleWorkspaceClick(event) {
-    const start = event.target.closest('[data-start-game]');
-    if (start) {
-      startGame(start.dataset.startGame);
-      return;
-    }
     if (event.target.closest('[data-exit-game]')) {
       returnToGames();
       return;
     }
+
     if (event.target.closest('[data-restart-game]')) {
       startGame(activeGame);
       return;
     }
-    const pair = event.target.closest('[data-card-id]');
-    if (pair) {
-      flipPairCard(pair);
+
+    const pairButton = event.target.closest('[data-card-id]');
+    if (pairButton) {
+      flipPairCard(pairButton);
       return;
     }
-    const cell = event.target.closest('[data-cell]');
-    if (cell && !gameFinished) {
-      const index = Number(cell.dataset.cell);
-      if (matrixSelection.has(index)) {
-        matrixSelection.delete(index);
-        cell.classList.remove('is-selected');
-      } else {
-        matrixSelection.add(index);
-        cell.classList.add('is-selected');
-      }
+
+    const sequenceButton = event.target.closest('[data-sequence-word]');
+    if (sequenceButton) {
+      selectSequenceWord(sequenceButton);
       return;
     }
-    if (event.target.closest('[data-matrix-ready]')) evaluateMatrix();
+
+    const matrixButton = event.target.closest('[data-cell]');
+    if (matrixButton) {
+      toggleMatrixCell(matrixButton);
+    }
   }
 
   function handleWorkspaceSubmit(event) {
-    const numberForm = event.target.closest('[data-number-form]');
-    const wordsForm = event.target.closest('[data-words-form]');
-    if (!numberForm && !wordsForm) return;
+    const form = event.target.closest('[data-number-form]');
+    if (!form) return;
+
     event.preventDefault();
-    if (gameFinished) return;
-
-    if (numberForm) {
-      const expected = numberForm.dataset.expected || '';
-      const actual = numberForm.querySelector('input').value.replace(/\s/g, '');
-      const correct = actual === expected;
-      finishGame(correct ? 1000 : Math.max(0, Math.round((actual.split('').filter((digit, index) => digit === expected[index]).length / expected.length) * 1000)), correct);
-    }
-
-    if (wordsForm) {
-      const expected = JSON.parse(wordsForm.dataset.expected || '[]');
-      const actual = wordsForm.querySelector('textarea').value.split(/[,;\n]+/).map((word) => word.trim().toLocaleLowerCase('ru')).filter(Boolean);
-      const matched = actual.filter((word, index) => word === expected[index]).length;
-      const correct = matched === expected.length && actual.length === expected.length;
-      finishGame(Math.round((matched / Math.max(1, expected.length)) * 1000), correct);
-    }
+    if (gameFinished || !form.dataset.expected) return;
+    evaluateNumber(form);
   }
 
   async function loadWords() {
     try {
-      const response = await fetch(WORDS_URL, { cache: 'no-cache' });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const response = await fetch(WORDS_URL);
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
+      }
+
       const data = await response.json();
-      const source = data && typeof data === 'object' ? (data.categories || data) : {};
-      const normalized = {};
-      const titles = {};
-      Object.entries(source).forEach(([key, value]) => {
-        const list = Array.isArray(value) ? value : (value && Array.isArray(value.words) ? value.words : []);
-        if (list.length) {
-          normalized[key] = list.map((item) =>
-            typeof item === 'string' ? item : (item.word || item.text || '')
-          ).filter(Boolean);
-          if (value && !Array.isArray(value) && value.title) titles[key] = value.title;
+      const categories = data && data.categories ? data.categories : {};
+      const loaded = {};
+
+      Object.keys(CATEGORIES).forEach((key) => {
+        const category = categories[key];
+        if (category && Array.isArray(category.words)) {
+          loaded[key] = category.words
+            .filter((word) => typeof word === 'string' && word.trim())
+            .map((word) => word.trim());
         }
       });
-      if (Object.keys(normalized).length) {
-        wordBank = normalized;
-        wordCategoryTitles = titles;
-      }
+
+      Object.keys(CATEGORIES).forEach((key) => {
+        if (!loaded[key] || loaded[key].length < 10) {
+          throw new Error('В категории "' + key + '" недостаточно слов.');
+        }
+      });
+
+      wordBank = loaded;
     } catch (error) {
-      console.warn('[MemoryLab] Не удалось загрузить words.json, используются встроенные слова:', error);
+      console.error('[MemoryLab] Не удалось загрузить words.json:', error);
+      wordBank = FALLBACK_WORDS;
+      if (gamesContainer) {
+        const warning = document.createElement('p');
+        warning.className = 'game-data-warning';
+        warning.textContent = 'Не удалось загрузить словарь. Используются встроенные слова.';
+        gamesContainer.parentNode.insertBefore(warning, gamesContainer);
+      }
     }
+
     populateCategories();
+    renderGameCards();
   }
 
   function initGames() {
     if (!gamesContainer || !workspace) return;
-    renderGameCards();
+
+    if (difficultySelect) {
+      difficultySelect.value = DIFFICULTY[difficultySelect.value]
+        ? difficultySelect.value
+        : 'beginner';
+      difficultySelect.addEventListener('change', () => {
+        if (activeGame) returnToGames();
+      });
+    }
+
     populateCategories();
-    gamesContainer.addEventListener('click', handleWorkspaceClick);
+    gamesContainer.addEventListener('click', handleGamesClick);
     workspace.addEventListener('click', handleWorkspaceClick);
     workspace.addEventListener('submit', handleWorkspaceSubmit);
-    if (difficultySelect) difficultySelect.addEventListener('change', () => {
-      if (activeGame) returnToGames();
-    });
-    if (categorySelect) categorySelect.addEventListener('change', () => {
-      if (activeGame) returnToGames();
-    });
-    loadWords().then(renderGameCards);
+
+    loadWords();
   }
 
-  window.MemoryGames = Object.freeze({ init: initGames, start: startGame });
+  window.MemoryGames = Object.freeze({
+    init: initGames,
+    start: startGame,
+    returnToGames: returnToGames
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initGames, { once: true });
