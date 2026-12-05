@@ -466,6 +466,16 @@ button:disabled {
   margin-bottom: 12px;
 }
 
+.game-card-header {
+  width: 100%;
+  justify-content: center;
+}
+
+.game-card h3 {
+  width: 100%;
+  text-align: center;
+}
+
 .lesson-number,
 .game-icon {
   display: grid;
