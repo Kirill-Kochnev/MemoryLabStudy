@@ -275,6 +275,11 @@
     function renderProfile() {
         if (!container) return;
 
+        if (window.StorageManager &&
+            typeof window.StorageManager.checkAchievements === 'function') {
+            window.StorageManager.checkAchievements();
+        }
+
         const data = getData();
         const completedCount = getCompletedLessons(data.completedLessons);
         const lessonProgress = Math.round(
