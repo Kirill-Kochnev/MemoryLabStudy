@@ -1608,8 +1608,8 @@ button:disabled {
 
 .achievement-svg-icon {
   display: block;
-  width: 24px;
-  height: 24px;
+  width: 70%;
+  height: 70%;
 }
 
 .achievement-content {
@@ -1636,7 +1636,7 @@ button:disabled {
 
 .achievement-status {
   flex: 0 0 auto;
-  max-width: 110px;
+  max-width: none;
   padding: 5px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -1646,7 +1646,8 @@ button:disabled {
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .achievement-card.is-unlocked .achievement-status {
