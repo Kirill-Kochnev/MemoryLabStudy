@@ -27,6 +27,7 @@
   };
 
   let wordBank = FALLBACK_WORDS;
+  let wordCategoryTitles = {};
   let activeGame = null;
   let gameStartedAt = 0;
   let gameFinished = false;
@@ -76,10 +77,7 @@
     };
     categorySelect.innerHTML = '<option value="all">Все категории</option>' +
       Object.keys(wordBank).map((key) => {
-        const category = wordBank[key];
-        const label = category && typeof category === 'object' && !Array.isArray(category)
-          ? (category.title || fallbackLabels[key] || key)
-          : (fallbackLabels[key] || key);
+        const label = wordCategoryTitles[key] || fallbackLabels[key] || key;
         return '<option value="' + escapeHtml(key) + '">' +
           escapeHtml(label) + '</option>';
       }).join('');
@@ -368,13 +366,20 @@
       const data = await response.json();
       const source = data && typeof data === 'object' ? (data.categories || data) : {};
       const normalized = {};
+      const titles = {};
       Object.entries(source).forEach(([key, value]) => {
         const list = Array.isArray(value) ? value : (value && Array.isArray(value.words) ? value.words : []);
-        if (list.length) normalized[key] = list.map((item) =>
-          typeof item === 'string' ? item : (item.word || item.text || '')
-        ).filter(Boolean);
+        if (list.length) {
+          normalized[key] = list.map((item) =>
+            typeof item === 'string' ? item : (item.word || item.text || '')
+          ).filter(Boolean);
+          if (value && !Array.isArray(value) && value.title) titles[key] = value.title;
+        }
       });
-      if (Object.keys(normalized).length) wordBank = normalized;
+      if (Object.keys(normalized).length) {
+        wordBank = normalized;
+        wordCategoryTitles = titles;
+      }
     } catch (error) {
       console.warn('[MemoryLab] Не удалось загрузить words.json, используются встроенные слова:', error);
     }
