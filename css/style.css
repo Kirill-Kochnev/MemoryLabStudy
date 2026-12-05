@@ -710,6 +710,225 @@ button:disabled {
   cursor: default;
 }
 
+/* Игровые сетки: размеры задаются конфигурацией выбранного уровня. */
+.memory-card-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--pair-columns, 4), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--pair-rows, 3), minmax(0, 1fr));
+  gap: clamp(7px, 1.5vw, 12px);
+  width: min(100%, 760px);
+  margin: 18px auto;
+}
+
+.memory-card {
+  display: grid;
+  min-width: 0;
+  min-height: clamp(62px, 10vw, 108px);
+  aspect-ratio: 1.35 / 1;
+  overflow-wrap: anywhere;
+  place-items: center;
+  padding: clamp(5px, 1.2vw, 12px);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: clamp(13px, 2vw, 19px);
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.22s ease, background-color 0.22s ease,
+    border-color 0.22s ease, color 0.22s ease;
+}
+
+.memory-card:hover:not(:disabled) {
+  border-color: var(--primary);
+  transform: translateY(-2px);
+}
+
+.memory-card.is-flipped {
+  border-color: var(--primary);
+  background: var(--bg-card);
+  color: var(--text-main);
+  transform: rotateY(0deg);
+}
+
+.memory-card.is-matched {
+  border-color: var(--success);
+  background: var(--success-bg);
+  color: var(--success);
+  cursor: default;
+}
+
+.matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--matrix-size, 3), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--matrix-size, 3), minmax(0, 1fr));
+  gap: clamp(7px, 1.5vw, 12px);
+  width: min(100%, 440px);
+  margin: 18px auto;
+}
+
+.matrix-cell {
+  display: grid;
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-muted);
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.matrix-cell.is-target {
+  border-color: var(--primary);
+  background: var(--primary);
+  box-shadow: inset 0 0 0 2px var(--bg-card);
+}
+
+.matrix-cell.is-selected {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--bg-card);
+}
+
+.matrix-cell.is-wrong {
+  border-color: var(--error);
+  background: var(--error-bg);
+}
+
+.matrix-cell:disabled {
+  cursor: default;
+}
+
+.number-display {
+  display: flex;
+  min-height: 112px;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: clamp(30px, 7vw, 54px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.number-display.is-hidden {
+  color: var(--text-muted);
+  letter-spacing: 0.18em;
+}
+
+.word-sequence-display {
+  display: flex;
+  min-height: 150px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--primary-light);
+  text-align: center;
+}
+
+.sequence-counter {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.word-sequence-display strong {
+  color: var(--primary);
+  font-size: clamp(24px, 5vw, 36px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.sequence-choice-area {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.sequence-word {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.sequence-word:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.sequence-word.is-selected {
+  border-color: var(--success);
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.game-progress,
+.game-hint {
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.game-result-content {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-muted);
+  text-align: center;
+}
+
+.game-result-content strong {
+  font-size: 18px;
+}
+
+.game-save-warning {
+  color: var(--error);
+  font-size: 13px;
+}
+
+@media (max-width: 650px) {
+  .memory-card-grid {
+    gap: 6px;
+  }
+
+  .memory-card {
+    min-height: 58px;
+    aspect-ratio: 1.1 / 1;
+    border-radius: 9px;
+    font-size: clamp(11px, 3vw, 15px);
+  }
+
+  .matrix-grid {
+    width: min(100%, 360px);
+    gap: 6px;
+  }
+
+  .matrix-cell {
+    border-radius: 8px;
+  }
+}
+
 .game-display-number {
   padding: 24px;
   border-radius: 15px;
