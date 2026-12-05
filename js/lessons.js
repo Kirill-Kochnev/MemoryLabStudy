@@ -125,7 +125,7 @@
     container.innerHTML =
       '<article class="lesson-card lesson-detail" data-lesson-id="' +
       escapeHtml(lesson.id) + '">' +
-      '<div class="lesson-card-header"><div><span class="lesson-number">Урок '
+      '<div class="lesson-card-header"><div><span class="lesson-number">Урок ' +
       (index + 1) + '</span><h3>' + escapeHtml(lesson.title) +
       '</h3></div></div>' +
       (lesson.summary ? '<p class="lesson-description">' +
