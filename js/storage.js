@@ -28,7 +28,9 @@ const StorageManager = (() => {
         theme: 'light',
         completedLessons: {},
         gameHistory: [],
-        achievements: []
+        achievements: [],
+        lastViewedLessonId: null,
+        lastEnteredGameId: null
     };
 
     const ACHIEVEMENTS = {
@@ -85,7 +87,13 @@ const StorageManager = (() => {
             theme: data.theme === 'dark' ? 'dark' : 'light',
             completedLessons: {},
             gameHistory: [],
-            achievements: []
+            achievements: [],
+            lastViewedLessonId: typeof data.lastViewedLessonId === 'string'
+                ? data.lastViewedLessonId
+                : null,
+            lastEnteredGameId: typeof data.lastEnteredGameId === 'string'
+                ? data.lastEnteredGameId
+                : null
         };
 
         if (
@@ -353,6 +361,32 @@ const StorageManager = (() => {
         return cloneData(ACHIEVEMENTS);
     }
 
+    function saveLastViewedLesson(lessonId) {
+        const id = String(lessonId == null ? '' : lessonId).trim();
+        if (!id) return false;
+
+        const data = getData();
+        data.lastViewedLessonId = id;
+        return writeData(data);
+    }
+
+    function getLastViewedLesson() {
+        return getData().lastViewedLessonId;
+    }
+
+    function saveLastEnteredGame(gameId) {
+        const id = String(gameId == null ? '' : gameId).trim();
+        if (!id) return false;
+
+        const data = getData();
+        data.lastEnteredGameId = id;
+        return writeData(data);
+    }
+
+    function getLastEnteredGame() {
+        return getData().lastEnteredGameId;
+    }
+
     function saveTheme(theme) {
         if (theme !== 'light' && theme !== 'dark') {
             console.error(
@@ -393,6 +427,10 @@ const StorageManager = (() => {
         loadDemoData,
         resetData,
         getAchievements,
+        saveLastViewedLesson,
+        getLastViewedLesson,
+        saveLastEnteredGame,
+        getLastEnteredGame,
         saveTheme,
         getTheme,
         applyTheme,
