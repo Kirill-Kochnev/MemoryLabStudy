@@ -10,7 +10,6 @@
   const settingsTitle = document.getElementById('game-settings-title');
   const categorySetting = document.getElementById('category-setting');
   const confirmSettingsButton = document.getElementById('confirm-game-settings');
-  const backToGamesButton = document.getElementById('back-to-games');
 
   const CATEGORIES = {
     nature: 'Природа и явления',
@@ -210,6 +209,12 @@
     if (!game || !settingsPanel || !gamesContainer) return;
 
     selectedGameId = gameId;
+
+    if (window.StorageManager &&
+        typeof window.StorageManager.saveLastEnteredGame === 'function') {
+      window.StorageManager.saveLastEnteredGame(gameId);
+    }
+
     if (settingsTitle) settingsTitle.textContent = 'Настройки: ' + game.title;
     if (categorySetting) categorySetting.hidden = !['pairs', 'words'].includes(gameId);
 
@@ -791,9 +796,6 @@
     if (confirmSettingsButton) {
       confirmSettingsButton.addEventListener('click', startSelectedGame);
     }
-    if (backToGamesButton) {
-      backToGamesButton.addEventListener('click', returnToGames);
-    }
     workspace.addEventListener('click', handleWorkspaceClick);
     workspace.addEventListener('submit', handleWorkspaceSubmit);
 
@@ -803,7 +805,21 @@
   window.MemoryGames = Object.freeze({
     init: initGames,
     start: startGame,
-    returnToGames: returnToGames
+    returnToGames: returnToGames,
+    showAll: returnToGames,
+    openLastEnteredGame: () => {
+      const lastGameId = window.StorageManager &&
+        typeof window.StorageManager.getLastEnteredGame === 'function'
+        ? window.StorageManager.getLastEnteredGame()
+        : null;
+
+      if (!GAME_DEFINITIONS.some((game) => game.id === lastGameId)) {
+        return false;
+      }
+
+      showGameSettings(lastGameId);
+      return true;
+    }
   });
 
   if (document.readyState === 'loading') {
