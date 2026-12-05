@@ -68,14 +68,21 @@
   function populateCategories() {
     if (!categorySelect) return;
     const current = categorySelect.value;
-    const labels = {
+    const fallbackLabels = {
       animals: 'Животные',
       objects: 'Предметы',
-      nature: 'Природа'
+      nature: 'Природа',
+      abstract: 'Абстрактные понятия'
     };
     categorySelect.innerHTML = '<option value="all">Все категории</option>' +
-      Object.keys(wordBank).map((key) => '<option value="' + escapeHtml(key) + '">' +
-        escapeHtml(labels[key] || key) + '</option>').join('');
+      Object.keys(wordBank).map((key) => {
+        const category = wordBank[key];
+        const label = category && typeof category === 'object' && !Array.isArray(category)
+          ? (category.title || fallbackLabels[key] || key)
+          : (fallbackLabels[key] || key);
+        return '<option value="' + escapeHtml(key) + '">' +
+          escapeHtml(label) + '</option>';
+      }).join('');
     if (Array.from(categorySelect.options).some((option) => option.value === current)) {
       categorySelect.value = current;
     }
