@@ -310,8 +310,11 @@
     showWorkspace(game,
       '<p class="game-progress">Найдено пар: <span data-pair-count>0</span> из ' +
         config.pairCount + ' · Ходы: <span data-pair-moves>0</span></p>' +
-      '<div class="memory-card-grid" data-pair-grid style="--card-columns:' +
-        config.pairColumns + ';grid-template-columns:repeat(' + config.pairColumns +
+      '<div class="memory-card-grid" data-pair-grid role="group" aria-label="Сетка поиска пар: ' +
+        config.pairColumns + ' столбца, ' + config.pairRows + ' строки" style="--pair-columns:' +
+        config.pairColumns + ';--pair-rows:' + config.pairRows +
+        ';grid-template-columns:repeat(' + config.pairColumns +
+        ',minmax(0,1fr));grid-template-rows:repeat(' + config.pairRows +
         ',minmax(0,1fr));">' + cardMarkup + '</div>' +
       '<div class="game-result" aria-live="polite"></div>'
     );
@@ -562,8 +565,10 @@
     showWorkspace(game,
       '<p class="game-progress">Поле ' + size + ' × ' + size +
         ' · Запомни ' + count + ' клеток</p>' +
-      '<div class="matrix-grid" data-matrix-grid style="--matrix-size:' + size +
-        ';grid-template-columns:repeat(' + size + ',minmax(0,1fr));">' +
+      '<div class="matrix-grid" data-matrix-grid role="group" aria-label="Матрица памяти: ' +
+        size + ' на ' + size + '" style="--matrix-size:' + size +
+        ';grid-template-columns:repeat(' + size + ',minmax(0,1fr));' +
+        'grid-template-rows:repeat(' + size + ',minmax(0,1fr));">' +
         cells + '</div>' +
       '<p class="game-hint" data-matrix-hint>Запомни подсвеченные клетки.</p>' +
       '<div class="game-result" aria-live="polite"></div>'
