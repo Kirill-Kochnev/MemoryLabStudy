@@ -112,6 +112,12 @@
     if (!container) return;
 
     const index = lessons.indexOf(lesson);
+
+    if (window.StorageManager &&
+        typeof window.StorageManager.saveLastViewedLesson === 'function') {
+      window.StorageManager.saveLastViewedLesson(lesson.id);
+    }
+
     const questions = lesson.questions.map((question, questionIndex) =>
       renderQuestion(question, lesson.id, questionIndex)
     ).join('');
@@ -119,9 +125,7 @@
     container.innerHTML =
       '<article class="lesson-card lesson-detail" data-lesson-id="' +
       escapeHtml(lesson.id) + '">' +
-      '<button class="button button-secondary" type="button" data-back-to-lessons ' +
-      'style="margin-bottom:18px;">← Ко всем урокам</button>' +
-      '<div class="lesson-card-header"><div><span class="lesson-number">Урок ' +
+      '<div class="lesson-card-header"><div><span class="lesson-number">Урок '
       (index + 1) + '</span><h3>' + escapeHtml(lesson.title) +
       '</h3></div></div>' +
       (lesson.summary ? '<p class="lesson-description">' +
@@ -285,11 +289,6 @@
       return;
     }
 
-    if (event.target.closest('[data-back-to-lessons]')) {
-      renderList();
-      return;
-    }
-
     if (event.target.closest('[data-retry-lessons]')) {
       init();
     }
@@ -336,6 +335,27 @@
         'Повторить загрузку</button></div>';
     }
   }
+
+  window.MemoryLessons = Object.freeze({
+    init,
+    showAll: renderList,
+    open: (lessonId) => {
+      const lesson = lessons.find((item) => item.id === String(lessonId));
+      if (!lesson) return false;
+      renderDetail(lesson);
+      return true;
+    },
+    openLastViewed: () => {
+      const lastId = window.StorageManager &&
+        typeof window.StorageManager.getLastViewedLesson === 'function'
+        ? window.StorageManager.getLastViewedLesson()
+        : null;
+      const lesson = lessons.find((item) => item.id === String(lastId));
+      if (!lesson) return false;
+      renderDetail(lesson);
+      return true;
+    }
+  });
 
   if (container) {
     container.addEventListener('click', handleClick);
