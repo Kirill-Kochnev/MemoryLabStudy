@@ -408,6 +408,32 @@ button:disabled {
   transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease, border-color 0.25s ease;
 }
 
+.lesson-detail {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+
+.lesson-detail .lesson-card-header,
+.lesson-detail .lesson-card-header > div,
+.lesson-detail .lesson-content,
+.lesson-detail .lesson-content p,
+.lesson-detail .lesson-quiz {
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+
+.lesson-detail .lesson-content {
+  display: block;
+}
+
+.lesson-detail .lesson-svg {
+  width: 100%;
+  text-align: center;
+}
+
 .lesson-card:hover,
 .game-card:hover {
   transform: translateY(-3px);
