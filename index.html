@@ -87,33 +87,26 @@
                 </div>
             </section>
 
-            <nav class="main-navigation" aria-label="Основная навигация" role="tablist">
-                <button
-                    type="button"
-                    class="nav-tab active"
-                    id="nav-lessons"
-                    data-tab="lessons"
-                    aria-controls="lessons-section"
-                    aria-selected="true"
-                    role="tab"
-                >
+            <nav class="main-navigation quick-navigation" aria-label="Быстрые действия">
+                <button type="button" class="nav-tab active" id="action-all-lessons" data-action="all-lessons">
                     <span class="nav-icon" aria-hidden="true">📚</span>
-                    <span>Уроки</span>
+                    <span>Все уроки</span>
                 </button>
 
-                <button
-                    type="button"
-                    class="nav-tab"
-                    id="nav-games"
-                    data-tab="games"
-                    aria-controls="games-section"
-                    aria-selected="false"
-                    role="tab"
-                >
+                <button type="button" class="nav-tab" id="action-all-games" data-action="all-games">
                     <span class="nav-icon" aria-hidden="true">🎮</span>
-                    <span>Тренажёры</span>
+                    <span>Все игры-тренажёры</span>
                 </button>
 
+                <button type="button" class="nav-tab" id="action-repeat-lesson" data-action="repeat-lesson">
+                    <span class="nav-icon" aria-hidden="true">🔁</span>
+                    <span>Повторить урок</span>
+                </button>
+
+                <button type="button" class="nav-tab" id="action-repeat-game" data-action="repeat-game">
+                    <span class="nav-icon" aria-hidden="true">🎯</span>
+                    <span>Повторить игру-тренажёр</span>
+                </button>
             </nav>
 
             <div class="tab-content">
@@ -173,9 +166,6 @@
 
                     <div class="games-settings" id="games-settings" hidden>
                         <div class="settings-heading">
-                            <button type="button" class="button button-secondary" id="back-to-games">
-                                Назад к играм
-                            </button>
                             <div class="settings-heading-text">
                                 <h3 id="game-settings-title">Настройки игры</h3>
                                 <p>Выбери параметры перед началом тренировки.</p>
