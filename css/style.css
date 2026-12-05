@@ -244,7 +244,7 @@ button:disabled {
 
 .main-navigation {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 8px;
   margin: 30px 0 32px;
@@ -287,9 +287,24 @@ button:disabled {
   font-size: 17px;
 }
 
-.nav-tab[data-tab="profile"] {
-  justify-self: end;
+.header-profile-tab {
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
   white-space: nowrap;
+}
+
+.header-profile-tab:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.header-profile-tab.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
 }
 
 .tab-content {
@@ -1264,19 +1279,23 @@ button:disabled {
     font-size: 11px;
   }
 
-  .nav-tab[data-tab="profile"] {
-    flex-direction: row;
-    gap: 4px;
-    padding: 6px 5px;
-    font-size: 10px;
+  .header-actions {
+    gap: 7px;
+  }
+
+  .header-profile-tab {
+    min-height: 40px;
+    gap: 5px;
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+
+  .header-profile-tab .nav-icon {
+    font-size: 14px;
   }
 
   .nav-icon {
     font-size: 17px;
-  }
-
-  .nav-tab[data-tab="profile"] .nav-icon {
-    font-size: 14px;
   }
 
   .section-header {
