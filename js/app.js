@@ -6,6 +6,7 @@
     let sections = [];
     let profileTab;
     let actionButtons = [];
+    let scrollTopButton;
     let initialized = false;
 
     function getStorageManager() {
@@ -230,12 +231,30 @@
         }
     }
 
+    function updateScrollTopButton() {
+        if (!scrollTopButton) return;
+        scrollTopButton.hidden = window.scrollY < 350;
+    }
+
+    function initScrollTopButton() {
+        scrollTopButton = document.getElementById('scroll-top-button');
+        if (!scrollTopButton) return;
+
+        scrollTopButton.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        window.addEventListener('scroll', updateScrollTopButton, { passive: true });
+        updateScrollTopButton();
+    }
+
     function init() {
         if (initialized) return;
         initialized = true;
 
         initTheme();
         initNavigation();
+        initScrollTopButton();
 
         window.addEventListener('memorylab:progress-updated', () => {
             const profileSection = document.querySelector('[data-section="profile"]');
