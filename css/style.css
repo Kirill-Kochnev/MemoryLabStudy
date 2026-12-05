@@ -1747,3 +1747,49 @@ button:disabled {
   }
 }
 
+/* Выбор параметров после выбора тренажёра */
+.games-settings[hidden],
+.settings-group[hidden] {
+  display: none !important;
+}
+
+.games-settings {
+  display: grid;
+  gap: 16px;
+  margin-top: 0;
+}
+
+.settings-heading h3 {
+  margin: 0 0 5px;
+  color: var(--text-main);
+  font-size: 18px;
+}
+
+.settings-heading p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.settings-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .settings-actions {
+    flex-direction: column-reverse;
+  }
+
+  .settings-actions .button {
+    width: 100%;
+  }
+}
