@@ -324,7 +324,7 @@
       }
 
       lessons = source.slice(0, 5).map(normalizeLesson);
-      window.MemoryLessons = lessons;
+      window.MemoryLessonData = lessons;
       renderList();
     } catch (error) {
       console.error('[MemoryLab] Не удалось загрузить уроки:', error);
