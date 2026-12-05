@@ -45,7 +45,7 @@ body {
   margin: 0;
   background: var(--bg-main);
   color: var(--text-main);
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1.6;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
@@ -126,7 +126,7 @@ button:disabled {
   place-items: center;
   border-radius: 14px;
   background: var(--primary-light);
-  font-size: 23px;
+  font-size: 25px;
 }
 
 .logo-text {
@@ -137,7 +137,7 @@ button:disabled {
 }
 
 .logo-title {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 750;
   letter-spacing: -0.025em;
 }
@@ -145,7 +145,7 @@ button:disabled {
 .logo-subtitle {
   margin-top: 4px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .header-actions {
@@ -163,7 +163,7 @@ button:disabled {
   border-radius: 14px;
   background: var(--bg-card);
   cursor: pointer;
-  font-size: 19px;
+  font-size: 21px;
   transition: transform 0.2s ease, background-color 0.25s ease, border-color 0.25s ease;
 }
 
@@ -204,7 +204,7 @@ button:disabled {
 .section-label {
   display: inline-block;
   color: var(--primary);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.13em;
 }
@@ -212,7 +212,7 @@ button:disabled {
 .welcome-section h1 {
   max-width: 760px;
   margin: 13px 0 12px;
-  font-size: clamp(29px, 4.3vw, 46px);
+  font-size: clamp(31px, 4.3vw, 48px);
   font-weight: 800;
   letter-spacing: -0.055em;
   line-height: 1.12;
@@ -226,7 +226,7 @@ button:disabled {
   max-width: 660px;
   margin: 0;
   color: var(--text-muted);
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1.75;
 }
 
@@ -236,7 +236,7 @@ button:disabled {
   right: 5%;
   bottom: -34px;
   color: var(--primary);
-  font-size: clamp(100px, 16vw, 190px);
+  font-size: clamp(102px, 16vw, 192px);
   opacity: 0.12;
   transform: rotate(-12deg);
   user-select: none;
@@ -268,7 +268,7 @@ button:disabled {
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 650;
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
@@ -284,7 +284,7 @@ button:disabled {
 }
 
 .nav-icon {
-  font-size: 17px;
+  font-size: 19px;
 }
 
 .header-profile-tab {
@@ -330,7 +330,7 @@ button:disabled {
 
 .section-header h2 {
   margin: 7px 0 5px;
-  font-size: clamp(23px, 3vw, 30px);
+  font-size: clamp(25px, 3vw, 32px);
   font-weight: 780;
   letter-spacing: -0.04em;
   line-height: 1.2;
@@ -340,7 +340,7 @@ button:disabled {
   max-width: 690px;
   margin: 0;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .section-counter {
@@ -350,7 +350,7 @@ button:disabled {
   border-radius: 999px;
   background: var(--bg-card);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 650;
 }
 
@@ -384,11 +384,11 @@ button:disabled {
 .empty-state p,
 .error-state p {
   margin: 8px 0 0;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .loading-icon {
-  font-size: 30px;
+  font-size: 32px;
 }
 
 .lesson-card,
@@ -445,7 +445,7 @@ button:disabled {
 .profile-card h3,
 .chart-card h3 {
   margin: 0 0 9px;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 750;
   letter-spacing: -0.025em;
 }
@@ -454,7 +454,7 @@ button:disabled {
 .game-card p,
 .profile-card p {
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .lesson-card-header,
@@ -476,7 +476,7 @@ button:disabled {
   border-radius: 13px;
   background: var(--primary-light);
   color: var(--primary);
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 750;
 }
 
@@ -507,7 +507,7 @@ button:disabled {
 
 .lesson-content {
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.75;
 }
 
@@ -536,7 +536,7 @@ button:disabled {
 .question legend,
 .question-title {
   margin-bottom: 10px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -547,7 +547,7 @@ button:disabled {
   gap: 9px;
   margin: 9px 0;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 16px;
   cursor: pointer;
 }
 
@@ -579,7 +579,7 @@ button:disabled {
 .game-feedback {
   padding: 11px 13px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .feedback.success,
@@ -608,7 +608,7 @@ button:disabled {
   background: var(--primary);
   color: #FFFFFF;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   text-align: center;
   text-decoration: none;
@@ -647,7 +647,7 @@ button:disabled {
 .button-small {
   min-height: 36px;
   padding: 7px 12px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .games-settings {
@@ -670,7 +670,7 @@ button:disabled {
 
 .settings-group label {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -712,13 +712,13 @@ button:disabled {
 
 .game-panel h3 {
   margin: 0;
-  font-size: 21px;
+  font-size: 23px;
 }
 
 .game-instructions {
   margin: 0;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .game-board {
@@ -740,7 +740,7 @@ button:disabled {
   background: var(--bg-muted);
   color: var(--text-main);
   cursor: pointer;
-  font-size: clamp(16px, 2.5vw, 23px);
+  font-size: clamp(18px, 2.5vw, 25px);
   font-weight: 750;
   transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
@@ -790,7 +790,7 @@ button:disabled {
   border-radius: 13px;
   background: var(--primary-light);
   color: var(--primary);
-  font-size: clamp(13px, 2vw, 19px);
+  font-size: clamp(15px, 2vw, 21px);
   line-height: 1.25;
   text-align: center;
   cursor: pointer;
@@ -871,7 +871,7 @@ button:disabled {
   border-radius: 16px;
   background: var(--primary-light);
   color: var(--primary);
-  font-size: clamp(30px, 7vw, 54px);
+  font-size: clamp(32px, 7vw, 56px);
   font-weight: 800;
   letter-spacing: 0.12em;
   overflow-wrap: anywhere;
@@ -899,13 +899,13 @@ button:disabled {
 
 .sequence-counter {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
 }
 
 .word-sequence-display strong {
   color: var(--primary);
-  font-size: clamp(24px, 5vw, 36px);
+  font-size: clamp(26px, 5vw, 38px);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -941,7 +941,7 @@ button:disabled {
 .game-progress,
 .game-hint {
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 16px;
   text-align: center;
 }
 
@@ -957,12 +957,12 @@ button:disabled {
 }
 
 .game-result-content strong {
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .game-save-warning {
   color: var(--error);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 @media (max-width: 650px) {
@@ -974,7 +974,7 @@ button:disabled {
     min-height: 58px;
     aspect-ratio: 1.1 / 1;
     border-radius: 9px;
-    font-size: clamp(11px, 3vw, 15px);
+    font-size: clamp(13px, 3vw, 17px);
   }
 
   .matrix-grid {
@@ -992,7 +992,7 @@ button:disabled {
   border-radius: 15px;
   background: var(--primary-light);
   color: var(--primary);
-  font-size: clamp(30px, 7vw, 54px);
+  font-size: clamp(32px, 7vw, 56px);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-align: center;
@@ -1010,7 +1010,7 @@ button:disabled {
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-muted);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 650;
 }
 
@@ -1024,7 +1024,7 @@ button:disabled {
 .game-timer,
 .game-score {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -1048,20 +1048,20 @@ button:disabled {
 
 .stat-label {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 650;
 }
 
 .stat-value {
   color: var(--text-main);
-  font-size: clamp(27px, 4vw, 36px);
+  font-size: clamp(29px, 4vw, 38px);
   font-weight: 800;
   letter-spacing: -0.05em;
   line-height: 1;
 }
 
 .stat-icon {
-  font-size: 22px;
+  font-size: 24px;
 }
 
 .chart-card {
@@ -1078,7 +1078,7 @@ button:disabled {
 .chart-card svg text {
   fill: var(--text-muted);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .achievements-section {
@@ -1090,7 +1090,7 @@ button:disabled {
 
 .achievements-section h3 {
   margin: 0 0 16px;
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .achievements-grid {
@@ -1120,18 +1120,18 @@ button:disabled {
   place-items: center;
   border-radius: 12px;
   background: var(--primary-light);
-  font-size: 21px;
+  font-size: 23px;
 }
 
 .achievement-card strong {
   display: block;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .achievement-card span {
   display: block;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .profile-actions {
@@ -1156,7 +1156,7 @@ button:disabled {
   gap: 18px;
   margin: 0 auto;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .footer-brand {
@@ -1164,12 +1164,12 @@ button:disabled {
   align-items: center;
   gap: 8px;
   color: var(--text-main);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 750;
 }
 
 .footer-brand span:first-child {
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .footer-content p {
@@ -1188,7 +1188,7 @@ button:disabled {
   border-radius: 999px;
   background: var(--primary-light);
   color: var(--primary);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 750;
 }
 
@@ -1277,18 +1277,18 @@ button:disabled {
   }
 
   .welcome-section h1 {
-    font-size: clamp(28px, 7.5vw, 39px);
+    font-size: clamp(30px, 7.5vw, 41px);
   }
 
   .welcome-description {
     max-width: 92%;
-    font-size: 13px;
+    font-size: 15px;
   }
 
   .welcome-decoration {
     right: -5px;
     bottom: -24px;
-    font-size: 112px;
+    font-size: 114px;
   }
 
   .main-navigation {
@@ -1302,7 +1302,7 @@ button:disabled {
     flex-direction: column;
     gap: 2px;
     padding: 6px 3px;
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .header-actions {
@@ -1313,15 +1313,15 @@ button:disabled {
     min-height: 40px;
     gap: 5px;
     padding: 6px 9px;
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .header-profile-tab .nav-icon {
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .nav-icon {
-    font-size: 17px;
+    font-size: 19px;
   }
 
   .section-header {
@@ -1329,12 +1329,12 @@ button:disabled {
   }
 
   .section-header p {
-    font-size: 13px;
+    font-size: 15px;
   }
 
   .section-counter {
     margin-top: 20px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .lessons-container,
@@ -1381,7 +1381,7 @@ button:disabled {
   .number-card {
     min-height: 55px;
     padding: 5px;
-    font-size: 16px;
+    font-size: 18px;
   }
 
   .footer-content {
@@ -1410,11 +1410,11 @@ button:disabled {
   }
 
   .logo-title {
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .logo-subtitle {
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .welcome-section {
@@ -1422,7 +1422,7 @@ button:disabled {
   }
 
   .welcome-section h1 {
-    font-size: 27px;
+    font-size: 29px;
   }
 
   .section-header {
@@ -1503,7 +1503,7 @@ button:disabled {
 
 .profile-panel-header h3 {
   margin: 5px 0 0;
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -1512,7 +1512,7 @@ button:disabled {
 .achievement-count {
   flex: 0 0 auto;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .profile-chart-wrap {
@@ -1550,7 +1550,7 @@ button:disabled {
 }
 
 .profile-chart-empty span {
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .achievements-grid {
@@ -1621,7 +1621,7 @@ button:disabled {
 .achievement-content h4 {
   margin: 0 0 5px;
   color: var(--text-main);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -1629,7 +1629,7 @@ button:disabled {
 .achievement-content p {
   margin: 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -1642,7 +1642,7 @@ button:disabled {
   border-radius: 999px;
   background: var(--bg-card);
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
@@ -1695,17 +1695,17 @@ button:disabled {
 }
 
 .recent-game-info strong {
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .recent-game-info span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .recent-game-score {
   flex: 0 0 auto;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 @media (max-width: 900px) {
@@ -1776,13 +1776,13 @@ button:disabled {
 .settings-heading h3 {
   margin: 0 0 5px;
   color: var(--text-main);
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .settings-heading p {
   margin: 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .settings-options {
@@ -1884,7 +1884,7 @@ button:disabled {
 
 .correct-sequence-result h4 {
   margin: 0 0 10px;
-  font-size: 15px;
+  font-size: 17px;
 }
 
 .correct-sequence-list {
@@ -1928,7 +1928,7 @@ button:disabled {
     justify-content: flex-start;
     gap: 8px;
     padding: 10px;
-    font-size: 12px;
+    font-size: 14px;
     text-align: left;
   }
   .quick-navigation .nav-icon {
@@ -1943,6 +1943,6 @@ button:disabled {
     min-height: 66px;
     align-items: center;
     padding: 8px;
-    font-size: 11px;
+    font-size: 13px;
   }
 }
