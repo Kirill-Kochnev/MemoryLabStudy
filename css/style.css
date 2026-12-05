@@ -1759,6 +1759,20 @@ button:disabled {
   margin-top: 0;
 }
 
+.settings-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.settings-heading > .button {
+  flex: 0 0 auto;
+}
+
+.settings-heading-text {
+  min-width: 0;
+}
+
 .settings-heading h3 {
   margin: 0 0 5px;
   color: var(--text-main);
@@ -1773,20 +1787,29 @@ button:disabled {
 
 .settings-options {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
   gap: 14px;
+}
+
+.settings-group {
+  width: min(100%, 360px);
 }
 
 .settings-actions {
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
 }
 
 @media (max-width: 520px) {
-  .settings-actions {
-    flex-direction: column-reverse;
+  .settings-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .settings-heading > .button {
+    align-self: flex-start;
   }
 
   .settings-actions .button {
