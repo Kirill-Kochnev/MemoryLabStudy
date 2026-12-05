@@ -6,6 +6,11 @@
   const workspace = document.getElementById('game-workspace');
   const difficultySelect = document.getElementById('game-difficulty');
   const categorySelect = document.getElementById('game-category');
+  const settingsPanel = document.getElementById('games-settings');
+  const settingsTitle = document.getElementById('game-settings-title');
+  const categorySetting = document.getElementById('category-setting');
+  const confirmSettingsButton = document.getElementById('confirm-game-settings');
+  const backToGamesButton = document.getElementById('back-to-games');
 
   const CATEGORIES = {
     nature: 'Природа и явления',
@@ -96,6 +101,7 @@
   };
 
   let wordBank = {};
+  let selectedGameId = null;
   let activeGame = null;
   let activeDifficulty = null;
   let activeCategory = 'nature';
@@ -166,7 +172,7 @@
         '<h3>' + escapeHtml(game.title) + '</h3>' +
         '<p>' + escapeHtml(game.description) + '</p>' +
         '<button type="button" class="button button-primary" data-start-game="' +
-          game.id + '">Начать игру</button>' +
+          game.id + '">Выбрать</button>' +
       '</article>'
     ).join('');
   }
@@ -180,7 +186,9 @@
         '<div><span class="section-label">ТРЕНАЖЁР</span>' +
           '<h3>' + game.icon + ' ' + escapeHtml(game.title) + '</h3>' +
           '<p class="game-meta">Уровень: ' + escapeHtml(activeDifficulty.label) +
-          ' · Категория: ' + escapeHtml(CATEGORIES[activeCategory]) + '</p>' +
+          (['pairs', 'words'].includes(game.id)
+            ? ' · Категория: ' + escapeHtml(CATEGORIES[activeCategory])
+            : '') + '</p>' +
         '</div>' +
         '<button type="button" class="button button-secondary" data-exit-game>' +
           'К списку игр</button>' +
@@ -195,6 +203,30 @@
       window.clearTimeout(gameTimer);
       gameTimer = null;
     }
+  }
+
+  function showGameSettings(gameId) {
+    const game = GAME_DEFINITIONS.find((item) => item.id === gameId);
+    if (!game || !settingsPanel || !gamesContainer) return;
+
+    selectedGameId = gameId;
+    if (settingsTitle) settingsTitle.textContent = 'Настройки: ' + game.title;
+    if (categorySetting) categorySetting.hidden = !['pairs', 'words'].includes(gameId);
+
+    gamesContainer.hidden = true;
+    if (workspace) {
+      workspace.hidden = true;
+      workspace.innerHTML = '';
+    }
+    settingsPanel.hidden = false;
+    settingsPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function startSelectedGame() {
+    if (!selectedGameId) return;
+    const gameId = selectedGameId;
+    if (settingsPanel) settingsPanel.hidden = true;
+    startGame(gameId);
   }
 
   function startGame(gameId) {
@@ -212,6 +244,7 @@
     matrixState = null;
 
     if (gamesContainer) gamesContainer.hidden = true;
+    if (settingsPanel) settingsPanel.hidden = true;
 
     try {
       if (gameId === 'pairs') startPairs(game);
@@ -227,6 +260,7 @@
 
   function returnToGames() {
     clearGameTimer();
+    selectedGameId = null;
     activeGame = null;
     activeDifficulty = null;
     gameFinished = false;
@@ -238,6 +272,7 @@
       workspace.hidden = true;
       workspace.innerHTML = '';
     }
+    if (settingsPanel) settingsPanel.hidden = true;
     if (gamesContainer) gamesContainer.hidden = false;
   }
 
@@ -629,8 +664,8 @@
   }
 
   function handleGamesClick(event) {
-    const startButton = event.target.closest('[data-start-game]');
-    if (startButton) startGame(startButton.dataset.startGame);
+    const selectButton = event.target.closest('[data-start-game]');
+    if (selectButton) showGameSettings(selectButton.dataset.startGame);
   }
 
   function handleWorkspaceClick(event) {
@@ -727,6 +762,13 @@
 
     populateCategories();
     gamesContainer.addEventListener('click', handleGamesClick);
+
+    if (confirmSettingsButton) {
+      confirmSettingsButton.addEventListener('click', startSelectedGame);
+    }
+    if (backToGamesButton) {
+      backToGamesButton.addEventListener('click', returnToGames);
+    }
     workspace.addEventListener('click', handleWorkspaceClick);
     workspace.addEventListener('submit', handleWorkspaceSubmit);
 
