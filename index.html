@@ -171,30 +171,40 @@
                         </div>
                     </div>
 
-                    <div class="games-settings" id="games-settings">
-
-                        <div class="settings-group">
-                            <label for="game-difficulty">
-                                Уровень сложности
-                            </label>
-
-                            <select id="game-difficulty" name="difficulty">
-                                <option value="beginner">Новичок</option>
-                                <option value="amateur">Любитель</option>
-                                <option value="pro">Профи</option>
-                            </select>
+                    <div class="games-settings" id="games-settings" hidden>
+                        <div class="settings-heading">
+                            <h3 id="game-settings-title">Настройки игры</h3>
+                            <p>Выбери параметры перед началом тренировки.</p>
                         </div>
 
-                        <div class="settings-group">
-                            <label for="game-category">
-                                Категория слов
-                            </label>
+                        <div class="settings-options">
+                            <div class="settings-group" id="difficulty-setting">
+                                <label for="game-difficulty">Уровень сложности</label>
+                                <select id="game-difficulty" name="difficulty">
+                                    <option value="beginner">Новичок</option>
+                                    <option value="amateur">Любитель</option>
+                                    <option value="pro">Профи</option>
+                                </select>
+                            </div>
 
-                            <select id="game-category" name="category">
-                                <option value="all">Все категории</option>
-                            </select>
+                            <div class="settings-group" id="category-setting" hidden>
+                                <label for="game-category">Категория слов</label>
+                                <select id="game-category" name="category">
+                                    <option value="nature">Природа и явления</option>
+                                    <option value="objects">Предметы и механизмы</option>
+                                    <option value="abstract">Абстрактные понятия</option>
+                                </select>
+                            </div>
                         </div>
 
+                        <div class="settings-actions">
+                            <button type="button" class="button button-secondary" id="back-to-games">
+                                Назад к играм
+                            </button>
+                            <button type="button" class="button button-primary" id="confirm-game-settings">
+                                Начать игру
+                            </button>
+                        </div>
                     </div>
 
                     <div
