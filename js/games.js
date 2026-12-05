@@ -189,8 +189,6 @@
             ? ' · Категория: ' + escapeHtml(CATEGORIES[activeCategory])
             : '') + '</p>' +
         '</div>' +
-        '<button type="button" class="button button-secondary" data-exit-game>' +
-          'К списку игр</button>' +
       '</div>' +
       '<p class="game-instruction">' + escapeHtml(game.instruction) + '</p>' +
       '<div class="game-play-area">' + content + '</div>';
