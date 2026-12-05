@@ -297,8 +297,9 @@
 
     const result = workspace.querySelector('.game-result');
     if (result) {
+      const scoreBand = Math.min(5, Math.floor(normalizedScore / 20) + 1);
       result.innerHTML =
-        '<div class="game-result-content">' +
+        '<div class="game-result-content score-band-' + scoreBand + '">' +
           '<strong>' + (normalizedScore >= 80 ? 'Отличный результат!' :
             normalizedScore >= 50 ? 'Хорошая попытка!' : 'Тренировка завершена!') +
           '</strong>' +
@@ -573,8 +574,30 @@
       const correctCount = sequenceState.selected.reduce((count, wordIndex, position) =>
         count + (wordIndex === position ? 1 : 0), 0);
       const score = Math.round(correctCount / sequenceState.words.length * 100);
-      finishGame(score, 'Правильно расположено слов: ' + correctCount +
-        ' из ' + sequenceState.words.length + '.');
+
+      workspace.querySelectorAll('[data-sequence-word]').forEach((wordButton) => {
+        const wordIndex = Number(wordButton.dataset.sequenceWord);
+        const selectedPosition = sequenceState.selected.indexOf(wordIndex);
+        wordButton.classList.remove('is-selected');
+        wordButton.classList.add(
+          selectedPosition === wordIndex ? 'is-correct-position' : 'is-wrong-position'
+        );
+      });
+
+      const correctChain = sequenceState.words.map((word, index) =>
+        '<li><span class="correct-chain-number">' + (index + 1) +
+        '.</span> ' + escapeHtml(word) + '</li>'
+      ).join('');
+      const chainMarkup =
+        '<div class="correct-sequence-result">' +
+          '<h4>Правильная цепочка</h4>' +
+          '<ol class="correct-sequence-list">' + correctChain + '</ol>' +
+        '</div>';
+      const resultDetails = 'Правильно расположено слов: ' + correctCount +
+        ' из ' + sequenceState.words.length + '.';
+      finishGame(score, resultDetails);
+      const resultContent = workspace.querySelector('.game-result-content');
+      if (resultContent) resultContent.insertAdjacentHTML('beforeend', chainMarkup);
     }
   }
 
