@@ -785,6 +785,7 @@
         ',minmax(0,1fr));">' + cells + '</div>' +
       '<p class="game-hint" data-change-hint>Запоминай фигуры. Через 3 секунды они исчезнут.</p>' +
       '<p class="game-progress" data-change-progress hidden></p>' +
+      '<button type="button" class="button button-primary" data-check-change hidden>Проверить</button>' +
       '<div class="game-result" aria-live="polite"></div>'
     );
 
@@ -815,8 +816,10 @@
         const progress = workspace.querySelector('[data-change-progress]');
         if (progress) {
           progress.hidden = false;
-          progress.textContent = 'Найдено изменений: 0 из ' + changedCount;
+          progress.textContent = 'Отмечено изменений: 0';
         }
+        const checkButton = workspace.querySelector('[data-check-change]');
+        if (checkButton) checkButton.hidden = false;
         gameTimer = null;
       }, 1000);
     }, 3000);
@@ -834,24 +837,33 @@
 
     const progress = workspace.querySelector('[data-change-progress]');
     if (progress) {
-      progress.textContent = 'Проверено ячеек: ' + changeState.selected.size +
-        ' из ' + changeState.changed.length;
+      progress.textContent = 'Отмечено изменений: ' + changeState.selected.size;
     }
+  }
 
-    if (changeState.selected.size === changeState.changed.length) {
-      const correctCount = Array.from(changeState.changedIndexes).filter((value) =>
-        changeState.selected.has(value)
-      ).length;
-      const score = Math.round(correctCount / changeState.changedIndexes.size * 100);
-      workspace.querySelectorAll('[data-change-cell]').forEach((cell) => {
-        const cellIndex = Number(cell.dataset.changeCell);
-        if (changeState.changedIndexes.has(cellIndex)) {
-          cell.classList.add('is-change-correct');
-        }
-      });
-      finishGame(score, 'Правильно найдено изменений: ' + correctCount +
-        ' из ' + changeState.changedIndexes.size + '.');
-    }
+  function evaluateChanges() {
+    if (!changeState || changeState.phase !== 'answer' || gameFinished) return;
+    const correctCount = Array.from(changeState.changedIndexes).filter((value) =>
+      changeState.selected.has(value)
+    ).length;
+    const falseCount = Array.from(changeState.selected).filter((value) =>
+      !changeState.changedIndexes.has(value)
+    ).length;
+    const score = Math.max(0, Math.round(
+      (correctCount - falseCount) / changeState.changedIndexes.size * 100
+    ));
+
+    workspace.querySelectorAll('[data-change-cell]').forEach((cell) => {
+      const index = Number(cell.dataset.changeCell);
+      if (changeState.changedIndexes.has(index)) {
+        cell.classList.add('is-change-correct');
+      } else if (changeState.selected.has(index)) {
+        cell.classList.add('is-change-wrong');
+      }
+    });
+
+    finishGame(score, 'Правильно найдено изменений: ' + correctCount +
+      ' из ' + changeState.changedIndexes.size + '. Лишних отметок: ' + falseCount + '.');
   }
 
   // Игра 6. Маршрут.
@@ -1022,6 +1034,11 @@
     const changeButton = event.target.closest('[data-change-cell]');
     if (changeButton) {
       selectChangedCell(changeButton);
+      return;
+    }
+
+    if (event.target.closest('[data-check-change]')) {
+      evaluateChanges();
       return;
     }
 
