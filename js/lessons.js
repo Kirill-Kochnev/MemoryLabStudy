@@ -89,10 +89,16 @@
     const item = lesson && typeof lesson === 'object' ? lesson : {};
     return {
       ...item,
-      id: String(item.id || 'lesson-' + (index + 1)),
+      id: String(item.id || 'lesson-' + (index + 1)).startsWith('lesson-')
+        ? String(item.id || 'lesson-' + (index + 1))
+        : 'lesson-' + String(item.id || (index + 1)),
       title: item.title || 'Урок ' + (index + 1),
       description: item.description || item.summary || '',
-      content: Array.isArray(item.content) ? item.content : [],
+      content: Array.isArray(item.content) ? item.content : [
+        ...(item.theory ? [{ type: 'text', title: 'Теория', text: item.theory }] : []),
+        ...(item.example ? [{ type: 'text', title: 'Пример', text: item.example }] : []),
+        ...(item.svg ? [{ type: 'visual', title: 'Схема', svg: item.svg }] : [])
+      ],
       questions: Array.isArray(item.questions) ? item.questions : []
     };
   }
@@ -125,8 +131,20 @@
     const name = 'question-' + lessonId + '-' + index;
     const id = q.id || name;
     const prompt = q.question || q.text || 'Выберите ответ';
-    const answer = getQuestionAnswer(q);
+    let answer = getQuestionAnswer(q);
     const options = Array.isArray(q.options) ? q.options : [];
+    // В исходных учебных данных radio/checkbox ответы могут задаваться индексами вариантов.
+    if (type === 'radio' && Number.isInteger(answer) && options[answer] !== undefined) {
+      answer = typeof options[answer] === 'object'
+        ? (options[answer].value ?? options[answer].text ?? options[answer].label ?? '')
+        : options[answer];
+    } else if (type === 'checkbox' && Array.isArray(answer)) {
+      answer = answer.map((index) => Number.isInteger(index) && options[index] !== undefined
+        ? (typeof options[index] === 'object'
+          ? (options[index].value ?? options[index].text ?? options[index].label ?? '')
+          : options[index])
+        : index);
+    }
 
     let controls = '';
     if (type === 'text') {
