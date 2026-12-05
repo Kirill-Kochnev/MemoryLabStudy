@@ -1,275 +1,405 @@
-(() => {
-  'use strict';
+'use strict';
 
-  const THEME_KEY = 'memorylab-theme';
-  const PROGRESS_KEY = 'memorylab-progress';
+/**
+ * StorageManager
+ * Управление сохранением прогресса образовательной платформы MindForge.
+ *
+ * Ключ localStorage: mindforge_data
+ *
+ * Структура данных:
+ * {
+ *   theme: 'light' | 'dark',
+ *   completedLessons: {
+ *     [lessonId]: bestScore
+ *   },
+ *   gameHistory: [
+ *     { date: 'DD.MM', game: 'Название', level: 'Новичок', score: 85 }
+ *   ],
+ *   achievements: ['first_lesson', ...]
+ * }
+ */
 
-  const DEFAULT_PROGRESS = {
-    lessons: {},
-    games: {
-      played: 0,
-      wins: 0,
-      bestScores: {},
-      history: []
-    },
-    achievements: [],
-    statistics: {
-      totalStudyMinutes: 0,
-      completedLessons: 0,
-      lastActivity: null,
-      activityByDay: {}
-    }
-  };
+const StorageManager = (() => {
+    const STORAGE_KEY = 'mindforge_data';
+    const MAX_GAME_HISTORY = 15;
+    const TOTAL_LESSONS = 5;
 
-  function readStorage(key, fallback) {
-    try {
-      const raw = window.localStorage.getItem(key);
-      if (raw === null) return fallback;
-      return JSON.parse(raw);
-    } catch (error) {
-      console.warn('[MemoryLab] Не удалось прочитать данные localStorage:', error);
-      return fallback;
-    }
-  }
-
-  function writeStorage(key, value) {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-      return true;
-    } catch (error) {
-      console.warn('[MemoryLab] Не удалось сохранить данные localStorage:', error);
-      return false;
-    }
-  }
-
-  function clone(value) {
-    return JSON.parse(JSON.stringify(value));
-  }
-
-  function normalizeProgress(value) {
-    const source = value && typeof value === 'object' ? value : {};
-    const games = source.games && typeof source.games === 'object' ? source.games : {};
-    const statistics = source.statistics && typeof source.statistics === 'object'
-      ? source.statistics
-      : {};
-
-    return {
-      lessons: source.lessons && typeof source.lessons === 'object' ? source.lessons : {},
-      games: {
-        played: Number(games.played) || 0,
-        wins: Number(games.wins) || 0,
-        bestScores: games.bestScores && typeof games.bestScores === 'object' ? games.bestScores : {},
-        history: Array.isArray(games.history) ? games.history : []
-      },
-      achievements: Array.isArray(source.achievements) ? source.achievements : [],
-      statistics: {
-        totalStudyMinutes: Number(statistics.totalStudyMinutes) || 0,
-        completedLessons: Number(statistics.completedLessons) || 0,
-        lastActivity: statistics.lastActivity || null,
-        activityByDay: statistics.activityByDay && typeof statistics.activityByDay === 'object'
-          ? statistics.activityByDay
-          : {}
-      }
-    };
-  }
-
-  function dispatch(name, detail) {
-    try {
-      window.dispatchEvent(new CustomEvent(name, { detail }));
-    } catch (error) {
-      // События не должны мешать сохранению данных в старых браузерах.
-    }
-  }
-
-  function getProgress() {
-    return normalizeProgress(readStorage(PROGRESS_KEY, clone(DEFAULT_PROGRESS)));
-  }
-
-  function saveProgress(progress) {
-    const normalized = normalizeProgress(progress);
-    const saved = writeStorage(PROGRESS_KEY, normalized);
-    if (saved) dispatch('memorylab:progress-updated', clone(normalized));
-    return saved;
-  }
-
-  function getThemePreference() {
-    const saved = readStorage(THEME_KEY, null);
-    if (saved === 'light' || saved === 'dark') return saved;
-
-    try {
-      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light';
-    } catch (error) {
-      return 'light';
-    }
-  }
-
-  function updateThemeControls(theme) {
-    const toggle = document.getElementById('theme-toggle');
-    const icon = document.getElementById('theme-icon');
-
-    if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
-    if (toggle) {
-      toggle.setAttribute('aria-pressed', String(theme === 'dark'));
-      toggle.setAttribute(
-        'aria-label',
-        theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'
-      );
-      toggle.setAttribute(
-        'title',
-        theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'
-      );
-    }
-  }
-
-  function applyTheme(theme, persist = false) {
-    const normalizedTheme = theme === 'dark' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', normalizedTheme);
-    updateThemeControls(normalizedTheme);
-
-    if (persist) writeStorage(THEME_KEY, normalizedTheme);
-    dispatch('memorylab:theme-changed', { theme: normalizedTheme });
-    return normalizedTheme;
-  }
-
-  function initTheme() {
-    return applyTheme(getThemePreference(), false);
-  }
-
-  function setTheme(theme) {
-    return applyTheme(theme, true);
-  }
-
-  function toggleTheme() {
-    const current = document.documentElement.getAttribute('data-theme') || getThemePreference();
-    return setTheme(current === 'dark' ? 'light' : 'dark');
-  }
-
-  function updateLessonProgress(lessonId, result = {}) {
-    if (!lessonId) return getProgress();
-
-    const progress = getProgress();
-    const previous = progress.lessons[lessonId] || {};
-    const completed = result.completed === true || previous.completed === true;
-
-    progress.lessons[lessonId] = {
-      ...previous,
-      ...result,
-      completed,
-      updatedAt: new Date().toISOString()
+    const DEFAULT_DATA = {
+        theme: 'light',
+        completedLessons: {},
+        gameHistory: [],
+        achievements: []
     };
 
-    if (completed && !previous.completed) {
-      progress.statistics.completedLessons += 1;
-    }
-
-    progress.statistics.lastActivity = new Date().toISOString();
-    saveProgress(progress);
-    return progress;
-  }
-
-  function recordGameResult(gameId, result = {}) {
-    if (!gameId) return getProgress();
-
-    const progress = getProgress();
-    const score = Math.max(0, Number(result.score) || 0);
-    const won = result.won === true;
-    const timestamp = new Date().toISOString();
-
-    progress.games.played += 1;
-    if (won) progress.games.wins += 1;
-
-    const previousBest = Number(progress.games.bestScores[gameId]) || 0;
-    if (score > previousBest) progress.games.bestScores[gameId] = score;
-
-    progress.games.history.unshift({
-      gameId,
-      score,
-      won,
-      difficulty: result.difficulty || 'beginner',
-      category: result.category || 'all',
-      durationSeconds: Math.max(0, Number(result.durationSeconds) || 0),
-      playedAt: timestamp
-    });
-    progress.games.history = progress.games.history.slice(0, 100);
-    progress.statistics.lastActivity = timestamp;
-
-    saveProgress(progress);
-    return progress;
-  }
-
-  function getDemoProgress() {
-    const today = new Date();
-    const day = (offset) => {
-      const date = new Date(today);
-      date.setDate(date.getDate() - offset);
-      return date.toISOString().slice(0, 10);
-    };
-
-    return normalizeProgress({
-      lessons: {
-        'lesson-1': { completed: true, score: 100, completedAt: day(5) + 'T10:00:00.000Z' },
-        'lesson-2': { completed: true, score: 90, completedAt: day(4) + 'T10:30:00.000Z' },
-        'lesson-3': { completed: true, score: 80, completedAt: day(2) + 'T11:00:00.000Z' },
-        'lesson-4': { completed: false, score: 60, updatedAt: day(1) + 'T11:30:00.000Z' }
-      },
-      games: {
-        played: 18,
-        wins: 14,
-        bestScores: {
-          pairs: 920,
-          number: 760,
-          words: 840,
-          matrix: 680
+    const ACHIEVEMENTS = {
+        first_lesson: {
+            title: 'Первый шаг',
+            description: 'Пройден первый урок'
         },
-        history: [
-          { gameId: 'pairs', score: 920, won: true, difficulty: 'pro', playedAt: day(0) + 'T09:00:00.000Z' },
-          { gameId: 'number', score: 760, won: true, difficulty: 'amateur', playedAt: day(1) + 'T09:30:00.000Z' },
-          { gameId: 'words', score: 840, won: true, difficulty: 'pro', playedAt: day(2) + 'T10:00:00.000Z' },
-          { gameId: 'matrix', score: 420, won: false, difficulty: 'beginner', playedAt: day(3) + 'T10:30:00.000Z' }
-        ]
-      },
-      achievements: ['first-lesson', 'three-lessons', 'first-game', 'ten-games', 'perfect-score'],
-      statistics: {
-        totalStudyMinutes: 145,
-        completedLessons: 3,
-        lastActivity: day(0) + 'T09:00:00.000Z',
-        activityByDay: {
-          [day(6)]: 15,
-          [day(5)]: 25,
-          [day(4)]: 20,
-          [day(3)]: 10,
-          [day(2)]: 30,
-          [day(1)]: 20,
-          [day(0)]: 25
+        all_lessons: {
+            title: 'Знаток памяти',
+            description: 'Пройдены все 5 уроков'
+        },
+        perfect_score: {
+            title: 'Идеальный результат',
+            description: 'Получено 100% в тесте'
+        },
+        pro_game: {
+            title: 'Профессионал',
+            description: 'Сыграна игра на уровне «Профи»'
+        },
+        five_games: {
+            title: 'Начинающий игрок',
+            description: 'Сыграно 5 игр'
         }
-      }
+    };
+
+    function cloneData(data) {
+        return JSON.parse(JSON.stringify(data));
+    }
+
+    function isStorageAvailable() {
+        try {
+            const testKey = '__mindforge_storage_test__';
+            localStorage.setItem(testKey, 'test');
+            localStorage.removeItem(testKey);
+            return true;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function getCurrentDate() {
+        const date = new Date();
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        return `${day}.${month}`;
+    }
+
+    function normalizeData(data) {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            return cloneData(DEFAULT_DATA);
+        }
+
+        const normalized = {
+            theme: data.theme === 'dark' ? 'dark' : 'light',
+            completedLessons: {},
+            gameHistory: [],
+            achievements: []
+        };
+
+        if (
+            data.completedLessons &&
+            typeof data.completedLessons === 'object' &&
+            !Array.isArray(data.completedLessons)
+        ) {
+            Object.entries(data.completedLessons).forEach(([lessonId, score]) => {
+                const numericScore = Number(score);
+                if (
+                    lessonId.trim() !== '' &&
+                    Number.isFinite(numericScore) &&
+                    numericScore >= 0 &&
+                    numericScore <= 100
+                ) {
+                    normalized.completedLessons[lessonId] = numericScore;
+                }
+            });
+        }
+
+        if (Array.isArray(data.gameHistory)) {
+            normalized.gameHistory = data.gameHistory
+                .filter(session => (
+                    session &&
+                    typeof session === 'object' &&
+                    typeof session.game === 'string' &&
+                    typeof session.level === 'string' &&
+                    Number.isFinite(Number(session.score))
+                ))
+                .map(session => ({
+                    date: typeof session.date === 'string'
+                        ? session.date
+                        : getCurrentDate(),
+                    game: session.game,
+                    level: session.level,
+                    score: Math.min(100, Math.max(0, Number(session.score)))
+                }))
+                .slice(-MAX_GAME_HISTORY);
+        }
+
+        if (Array.isArray(data.achievements)) {
+            normalized.achievements = [
+                ...new Set(data.achievements.filter(id =>
+                    Object.prototype.hasOwnProperty.call(ACHIEVEMENTS, id)
+                ))
+            ];
+        }
+
+        return normalized;
+    }
+
+    function writeData(data) {
+        const normalized = normalizeData(data);
+
+        if (!isStorageAvailable()) {
+            console.error(
+                'StorageManager: localStorage недоступен. Данные не сохранены.'
+            );
+            return false;
+        }
+
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+            return true;
+        } catch (error) {
+            console.error(
+                'StorageManager: ошибка сохранения данных.',
+                error
+            );
+            return false;
+        }
+    }
+
+    function getData() {
+        if (!isStorageAvailable()) {
+            return cloneData(DEFAULT_DATA);
+        }
+
+        try {
+            const storedData = localStorage.getItem(STORAGE_KEY);
+
+            if (!storedData) {
+                const initialData = cloneData(DEFAULT_DATA);
+                writeData(initialData);
+                return initialData;
+            }
+
+            return cloneData(normalizeData(JSON.parse(storedData)));
+        } catch (error) {
+            console.error(
+                'StorageManager: ошибка чтения данных.',
+                error
+            );
+
+            const initialData = cloneData(DEFAULT_DATA);
+            writeData(initialData);
+            return initialData;
+        }
+    }
+
+    function saveLessonResult(lessonId, score) {
+        const id = String(lessonId).trim();
+        const numericScore = Number(score);
+
+        if (!id) {
+            console.error('StorageManager: необходимо указать ID урока.');
+            return false;
+        }
+
+        if (
+            !Number.isFinite(numericScore) ||
+            numericScore < 0 ||
+            numericScore > 100
+        ) {
+            console.error(
+                'StorageManager: результат урока должен быть числом от 0 до 100.'
+            );
+            return false;
+        }
+
+        const data = getData();
+        const previousScore = data.completedLessons[id];
+
+        if (previousScore === undefined || numericScore > previousScore) {
+            data.completedLessons[id] = numericScore;
+        }
+
+        const saved = writeData(data);
+        if (saved) checkAchievements();
+        return saved;
+    }
+
+    function saveGameResult(gameName, level, score) {
+        const game = String(gameName || '').trim();
+        const difficulty = String(level || '').trim();
+        const numericScore = Number(score);
+
+        if (!game || !difficulty) {
+            console.error(
+                'StorageManager: необходимо указать название игры и уровень сложности.'
+            );
+            return false;
+        }
+
+        if (
+            !Number.isFinite(numericScore) ||
+            numericScore < 0 ||
+            numericScore > 100
+        ) {
+            console.error(
+                'StorageManager: результат игры должен быть числом от 0 до 100.'
+            );
+            return false;
+        }
+
+        const data = getData();
+        data.gameHistory.push({
+            date: getCurrentDate(),
+            game,
+            level: difficulty,
+            score: Math.round(numericScore)
+        });
+
+        if (data.gameHistory.length > MAX_GAME_HISTORY) {
+            data.gameHistory = data.gameHistory.slice(-MAX_GAME_HISTORY);
+        }
+
+        const saved = writeData(data);
+        if (saved) checkAchievements();
+        return saved;
+    }
+
+    function checkAchievements() {
+        const data = getData();
+        const unlocked = new Set(data.achievements);
+        const completedLessonIds = Object.keys(data.completedLessons);
+
+        if (completedLessonIds.length >= 1) {
+            unlocked.add('first_lesson');
+        }
+
+        const hasAllLessons = Array.from(
+            { length: TOTAL_LESSONS },
+            (_, index) => String(index + 1)
+        ).every(lessonId =>
+            Object.prototype.hasOwnProperty.call(
+                data.completedLessons,
+                lessonId
+            )
+        );
+
+        if (hasAllLessons) {
+            unlocked.add('all_lessons');
+        }
+
+        if (Object.values(data.completedLessons).some(score =>
+            Number(score) === 100
+        )) {
+            unlocked.add('perfect_score');
+        }
+
+        if (data.gameHistory.some(session =>
+            session.level.toLowerCase() === 'профи'
+        )) {
+            unlocked.add('pro_game');
+        }
+
+        if (data.gameHistory.length >= 5) {
+            unlocked.add('five_games');
+        }
+
+        data.achievements = Array.from(unlocked);
+        writeData(data);
+        return [...data.achievements];
+    }
+
+    function loadDemoData() {
+        const demoData = {
+            theme: 'light',
+            completedLessons: {
+                1: 100,
+                2: 80,
+                3: 90
+            },
+            gameHistory: [
+                { date: '29.11', game: 'Поиск пар', level: 'Новичок', score: 75 },
+                { date: '30.11', game: 'Запомни число', level: 'Любитель', score: 85 },
+                { date: '01.12', game: 'Словесная цепочка', level: 'Новичок', score: 60 },
+                { date: '02.12', game: 'Матрица памяти', level: 'Любитель', score: 90 },
+                { date: '03.12', game: 'Поиск пар', level: 'Профи', score: 100 },
+                { date: '04.12', game: 'Запомни число', level: 'Профи', score: 95 },
+                { date: '05.12', game: 'Словесная цепочка', level: 'Любитель', score: 80 }
+            ],
+            achievements: [
+                'first_lesson',
+                'perfect_score',
+                'pro_game'
+            ]
+        };
+
+        return writeData(demoData);
+    }
+
+    function resetData() {
+        if (!isStorageAvailable()) {
+            console.error(
+                'StorageManager: localStorage недоступен. Невозможно сбросить данные.'
+            );
+            return false;
+        }
+
+        try {
+            localStorage.removeItem(STORAGE_KEY);
+            return writeData(DEFAULT_DATA);
+        } catch (error) {
+            console.error(
+                'StorageManager: ошибка сброса данных.',
+                error
+            );
+            return false;
+        }
+    }
+
+    function getAchievements() {
+        return cloneData(ACHIEVEMENTS);
+    }
+
+    function saveTheme(theme) {
+        if (theme !== 'light' && theme !== 'dark') {
+            console.error(
+                'StorageManager: тема должна быть light или dark.'
+            );
+            return false;
+        }
+
+        const data = getData();
+        data.theme = theme;
+        return writeData(data);
+    }
+
+    function getTheme() {
+        return getData().theme;
+    }
+
+    function applyTheme() {
+        const theme = getTheme();
+        if (typeof document !== 'undefined') {
+            document.documentElement.setAttribute('data-theme', theme);
+        }
+        return theme;
+    }
+
+    function toggleTheme() {
+        const newTheme = getTheme() === 'dark' ? 'light' : 'dark';
+        saveTheme(newTheme);
+        applyTheme();
+        return newTheme;
+    }
+
+    return Object.freeze({
+        getData,
+        saveLessonResult,
+        saveGameResult,
+        checkAchievements,
+        loadDemoData,
+        resetData,
+        getAchievements,
+        saveTheme,
+        getTheme,
+        applyTheme,
+        toggleTheme
     });
-  }
-
-  function loadDemoProgress() {
-    const demo = getDemoProgress();
-    saveProgress(demo);
-    return demo;
-  }
-
-  window.MemoryStorage = Object.freeze({
-    getProgress,
-    saveProgress,
-    updateLessonProgress,
-    recordGameResult,
-    getDemoProgress,
-    loadDemoProgress,
-    getThemePreference,
-    initTheme,
-    setTheme,
-    toggleTheme
-  });
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initTheme, { once: true });
-  } else {
-    initTheme();
-  }
 })();
+
+if (typeof window !== 'undefined') {
+    window.StorageManager = StorageManager;
+}
