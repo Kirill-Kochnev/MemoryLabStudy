@@ -1909,7 +1909,7 @@ button:disabled {
 
 /* Четыре кнопки быстрого доступа */
 .quick-navigation {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .quick-navigation .nav-tab {
   min-width: 0;
