@@ -590,6 +590,52 @@
         }
     }
 
+    function saveLastViewedLesson(lessonId) {
+        const database = readRaw();
+        if (!database.currentUserId) return false;
+        const id = String(lessonId == null ? '' : lessonId).trim();
+        if (!id) return false;
+        try {
+            localStorage.setItem('mindforge_last_lesson_' + database.currentUserId, id);
+            return true;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function getLastViewedLesson() {
+        const database = readRaw();
+        if (!database.currentUserId) return null;
+        try {
+            return localStorage.getItem('mindforge_last_lesson_' + database.currentUserId);
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function saveLastEnteredGame(gameId) {
+        const database = readRaw();
+        if (!database.currentUserId) return false;
+        const id = String(gameId == null ? '' : gameId).trim();
+        if (!id) return false;
+        try {
+            localStorage.setItem('mindforge_last_game_' + database.currentUserId, id);
+            return true;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function getLastEnteredGame() {
+        const database = readRaw();
+        if (!database.currentUserId) return null;
+        try {
+            return localStorage.getItem('mindforge_last_game_' + database.currentUserId);
+        } catch (error) {
+            return null;
+        }
+    }
+
     function getTheme() {
         try {
             return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
