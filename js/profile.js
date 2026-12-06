@@ -625,9 +625,16 @@
 
     function renderDailyTable(options) {
         const storage = getStorage();
-        const rows = storage && typeof storage.getDailyStatistics === 'function'
+        let rows = storage && typeof storage.getDailyStatistics === 'function'
             ? storage.getDailyStatistics(options)
             : [];
+
+        // В таблице преподавателя показываются только студенты его групп.
+        if (options.role === undefined) {
+            rows = rows.filter(function (row) {
+                return row.role === 'student';
+            });
+        }
 
         const games = getVisibleGames();
         const headers = games.map(function (game) {
