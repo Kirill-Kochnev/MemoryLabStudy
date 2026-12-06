@@ -3,246 +3,321 @@
 
     const container = document.getElementById('profile-container');
     const demoButton = document.getElementById('load-demo-progress');
+    const actions = document.querySelector('.profile-actions');
 
     const TOTAL_LESSONS = 5;
+    const STORAGE_KEY = 'mindforge_db';
 
     const ACHIEVEMENTS = {
         first_lesson: {
             title: 'Первый шаг',
             description: 'Пройден первый урок',
-            icon: 'seedling'
+            icon: '🌱'
         },
         all_lessons: {
             title: 'Знаток памяти',
             description: 'Пройдены все 5 уроков',
-            icon: 'book'
+            icon: '📚'
         },
         perfect_score: {
             title: 'Идеальный результат',
             description: 'Получено 100 баллов за тест',
-            icon: 'star'
+            icon: '⭐'
         },
         pro_game: {
             title: 'Профессионал',
             description: 'Завершена тренировка на уровне «Профи»',
-            icon: 'trophy'
+            icon: '🏆'
         },
         five_games: {
             title: 'Начинающий игрок',
             description: 'Проведено не менее 5 тренировок',
-            icon: 'gamepad'
+            icon: '🎮'
         }
     };
 
-    const ICONS = {
-        seedling: '<path d="M12 21v-8"/><path d="M12 13C7 13 4 10 4 5c5 0 8 3 8 8Z"/><path d="M12 15c0-5 3-8 8-8 0 5-3 8-8 8Z"/>',
-        book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8M8 11h8"/>',
-        star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/>',
-        trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/>',
-        gamepad: '<path d="M6 12h4m-2-2v4"/><path d="M15 11h.01M18 13h.01"/><path d="M6.5 7h11a4.5 4.5 0 0 1 4.4 5.4l-.8 3.8a2.5 2.5 0 0 1-4.2 1.2L14.5 15h-5l-2.4 2.4a2.5 2.5 0 0 1-4.2-1.2l-.8-3.8A4.5 4.5 0 0 1 6.5 7Z"/>'
+    const ROLE_NAMES = {
+        admin: 'Администратор',
+        teacher: 'Преподаватель',
+        student: 'Студент'
     };
+
+    const DEFAULT_GAMES = [
+        { id: 'pairs', name: 'Поиск пар' },
+        { id: 'number', name: 'Запомни число' },
+        { id: 'words', name: 'Словесная цепочка' },
+        { id: 'chain', name: 'Словесная цепочка' },
+        { id: 'matrix', name: 'Матрица памяти' },
+        { id: 'change', name: 'Найди изменение' },
+        { id: 'route', name: 'Маршрут' }
+    ];
+
+    let currentDetailUserId = null;
+    let activeTeacherTab = 'personal';
+    let selectedTeacherGroup = 'all';
+    let selectedTeacherDate = '';
+    let selectedAdminDate = '';
+    let selectedAdminRole = 'all';
 
     function escapeHtml(value) {
-        return String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#39;'
-        })[char]);
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char];
+        });
     }
 
-    function getData() {
-        if (
-            !window.StorageManager ||
-            typeof window.StorageManager.getData !== 'function'
-        ) {
-            return {
-                completedLessons: {},
-                gameHistory: [],
-                achievements: []
-            };
+    function getStorage() {
+        return window.StorageManager || null;
+    }
+
+    function getCurrentUser() {
+        const storage = getStorage();
+        return storage && typeof storage.getCurrentUser === 'function'
+            ? storage.getCurrentUser()
+            : null;
+    }
+
+    function getToday() {
+        const storage = getStorage();
+        if (storage && typeof storage.getToday === 'function') {
+            return storage.getToday();
         }
 
-        const data = window.StorageManager.getData() || {};
-
-        return {
-            completedLessons: data.completedLessons &&
-                typeof data.completedLessons === 'object'
-                ? data.completedLessons
-                : {},
-            gameHistory: Array.isArray(data.gameHistory)
-                ? data.gameHistory
-                : [],
-            achievements: Array.isArray(data.achievements)
-                ? data.achievements
-                : []
-        };
+        const date = new Date();
+        return date.getFullYear() + '-' +
+            String(date.getMonth() + 1).padStart(2, '0') + '-' +
+            String(date.getDate()).padStart(2, '0');
     }
 
-    function getCompletedLessons(lessons) {
-        return Object.keys(lessons).filter((lessonId) => {
-            const numericId = Number(lessonId);
-            return Number.isFinite(numericId) &&
-                numericId >= 1 &&
-                numericId <= TOTAL_LESSONS;
-        }).length;
+    function formatDate(dateString) {
+        if (!dateString || !/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+            return '—';
+        }
+
+        const parts = dateString.split('-');
+        return parts[2] + '.' + parts[1] + '.' + parts[0];
+    }
+
+    function getDatabase() {
+        const storage = getStorage();
+        return storage && typeof storage.getData === 'function'
+            ? storage.getData()
+            : {
+                currentUserId: null,
+                users: [],
+                groups: [],
+                progress: {}
+            };
+    }
+
+    function getUsers() {
+        const storage = getStorage();
+        return storage && typeof storage.getUsers === 'function'
+            ? storage.getUsers()
+            : [];
+    }
+
+    function getGroups() {
+        const storage = getStorage();
+        return storage && typeof storage.getGroups === 'function'
+            ? storage.getGroups()
+            : [];
+    }
+
+    function getGroupName(groupId) {
+        const group = getGroups().find(function (item) {
+            return item.id === groupId;
+        });
+        return group ? group.name : 'Без группы';
+    }
+
+    function getUserProgress(userId) {
+        const storage = getStorage();
+        return storage && typeof storage.getUserProgress === 'function'
+            ? storage.getUserProgress(userId)
+            : null;
+    }
+
+    function getUserStatistics(userId) {
+        const storage = getStorage();
+        return storage && typeof storage.getUserStatistics === 'function'
+            ? storage.getUserStatistics(userId)
+            : null;
+    }
+
+    function getVisibleGames() {
+        const storage = getStorage();
+        let games = storage && typeof storage.getAvailableGamesForStatistics === 'function'
+            ? storage.getAvailableGamesForStatistics()
+            : [];
+
+        if (!Array.isArray(games) || !games.length) {
+            games = DEFAULT_GAMES.slice();
+        }
+
+        const unique = new Map();
+        games.forEach(function (game) {
+            if (game && game.id) {
+                unique.set(game.id, {
+                    id: game.id,
+                    name: game.name || game.id
+                });
+            }
+        });
+
+        return Array.from(unique.values());
+    }
+
+    function getLessonName(lessonId) {
+        const number = Number(lessonId);
+        return Number.isInteger(number) && number >= 1 && number <= TOTAL_LESSONS
+            ? 'Урок ' + number
+            : 'Урок ' + lessonId;
     }
 
     function getAverage(values) {
-        const validValues = values
+        const valid = values
             .map(Number)
-            .filter((value) => Number.isFinite(value) && value >= 0 && value <= 100);
+            .filter(function (value) {
+                return Number.isFinite(value) && value >= 0 && value <= 100;
+            });
 
-        if (!validValues.length) return null;
+        if (!valid.length) return null;
 
-        return Math.round(
-            validValues.reduce((sum, value) => sum + value, 0) /
-            validValues.length
-        );
+        return Math.round(valid.reduce(function (sum, value) {
+            return sum + value;
+        }, 0) / valid.length);
     }
 
-    function formatAverage(value) {
-        return value === null ? '—' : value + '%';
+    function formatScore(score) {
+        return score === null || score === undefined || score === ''
+            ? '—'
+            : Math.round(Number(score)) + '%';
     }
 
-    function getDateLabel(value) {
-        if (typeof value !== 'string' || !value.trim()) return '—';
+    function getLessonResults(progress) {
+        const completed = progress && progress.completedLessons
+            ? progress.completedLessons
+            : {};
 
-        const match = value.match(/^(\d{1,2})\.(\d{1,2})$/);
-        if (match) {
-            return String(match[1]).padStart(2, '0') + '.' +
-                String(match[2]).padStart(2, '0');
-        }
-
-        const date = new Date(value);
-        if (Number.isNaN(date.getTime())) return value;
-
-        return new Intl.DateTimeFormat('ru-RU', {
-            day: '2-digit',
-            month: '2-digit'
-        }).format(date);
+        return Object.entries(completed).map(function (entry) {
+            return {
+                lessonId: entry[0],
+                score: Number(entry[1].score),
+                date: entry[1].date
+            };
+        }).filter(function (item) {
+            return Number.isFinite(item.score);
+        }).sort(function (a, b) {
+            return Number(a.lessonId) - Number(b.lessonId);
+        });
     }
 
-    function renderChart(history) {
-        const chartHistory = history
-            .filter((session) =>
-                session &&
-                Number.isFinite(Number(session.score)) &&
-                Number(session.score) >= 0
-            )
-            .slice(-10);
+    function getGameResults(progress) {
+        return progress && Array.isArray(progress.gameHistory)
+            ? progress.gameHistory.slice().sort(function (a, b) {
+                return a.date.localeCompare(b.date);
+            })
+            : [];
+    }
 
-        if (!chartHistory.length) {
+    function renderChart(history, chartId) {
+        const sessions = (Array.isArray(history) ? history : [])
+            .filter(function (item) {
+                return item && Number.isFinite(Number(item.score));
+            })
+            .slice(-30);
+
+        if (!sessions.length) {
             return '<div class="profile-chart-empty">' +
-                '<svg viewBox="0 0 64 64" role="img" aria-label="Пустая диаграмма">' +
-                    '<path d="M10 52h44M15 46V34h8v12M28 46V23h8v23M41 46V12h8v34" ' +
-                        'fill="none" stroke="var(--border)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
-                '</svg>' +
-                '<p>Пока нет результатов тренировок.</p>' +
-                '<span>Пройди любую игру — здесь появится график последних занятий.</span>' +
-            '</div>';
+                '<p>За последние 30 дней игровых результатов пока нет.</p>' +
+                '</div>';
         }
 
-        const points = chartHistory.map((session) => ({
-            score: Math.max(0, Math.min(100, Number(session.score))),
-            label: getDateLabel(session.date),
-            game: String(session.game || 'Тренировка')
-        }));
-
-        const chartWidth = Math.max(340, points.length * 62 + 78);
-        const chartHeight = 250;
-        const left = 42;
-        const right = chartWidth - 14;
+        const width = Math.max(360, sessions.length * 38 + 60);
+        const height = 230;
+        const left = 34;
+        const right = width - 12;
         const top = 18;
-        const bottom = 194;
+        const bottom = 178;
         const plotHeight = bottom - top;
-        const plotWidth = right - left;
-        const step = points.length > 1
-            ? plotWidth / points.length
-            : plotWidth / 2;
+        const step = (right - left) / sessions.length;
 
-        const yFor = (value) => bottom - (value / 100) * plotHeight;
-        const gridValues = [0, 25, 50, 75, 100];
+        function yFor(score) {
+            return bottom - Math.max(0, Math.min(100, Number(score))) / 100 * plotHeight;
+        }
 
-        const grid = gridValues.map((value) => {
+        const grid = [0, 25, 50, 75, 100].map(function (value) {
             const y = yFor(value);
             return '<g>' +
                 '<line x1="' + left + '" y1="' + y + '" x2="' + right +
-                    '" y2="' + y + '" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>' +
-                '<text x="' + (left - 9) + '" y="' + (y + 4) +
+                    '" y2="' + y + '" stroke="var(--border)" stroke-dasharray="3 4"/>' +
+                '<text x="' + (left - 7) + '" y="' + (y + 4) +
                     '" text-anchor="end" fill="var(--text-muted)" font-size="10">' +
                     value + '</text>' +
-            '</g>';
+                '</g>';
         }).join('');
 
-        const bars = points.map((point, index) => {
-            const x = points.length === 1
-                ? left + plotWidth / 2 - 15
-                : left + index * step + step * 0.22;
-            const barWidth = points.length === 1
-                ? 30
-                : Math.max(12, step * 0.56);
-            const y = yFor(point.score);
-            const height = bottom - y;
-            const center = x + barWidth / 2;
+        const bars = sessions.map(function (session, index) {
+            const barWidth = Math.max(5, Math.min(18, step * 0.62));
+            const x = left + index * step + (step - barWidth) / 2;
+            const y = yFor(session.score);
+            const score = Math.round(Number(session.score));
+            const label = formatDate(session.date);
 
             return '<g>' +
                 '<rect x="' + x + '" y="' + y + '" width="' + barWidth +
-                    '" height="' + height + '" rx="5" fill="var(--primary)" opacity="0.88">' +
-                    '<title>' + escapeHtml(point.game) + ': ' + point.score + ' баллов</title>' +
+                    '" height="' + (bottom - y) + '" rx="3" fill="var(--primary)">' +
+                    '<title>' + escapeHtml(session.gameName || session.gameId || 'Игра') +
+                    ': ' + score + ' баллов, ' + escapeHtml(label) + '</title>' +
                 '</rect>' +
-                '<text x="' + center + '" y="' + (Math.max(top + 10, y - 7)) +
-                    '" text-anchor="middle" fill="var(--text-main)" font-size="10" font-weight="600">' +
-                    point.score + '</text>' +
-                '<text x="' + center + '" y="' + (bottom + 19) +
-                    '" text-anchor="middle" fill="var(--text-muted)" font-size="10">' +
-                    escapeHtml(point.label) + '</text>' +
-            '</g>';
+                (index % Math.max(1, Math.ceil(sessions.length / 10)) === 0
+                    ? '<text x="' + (x + barWidth / 2) + '" y="' + (bottom + 17) +
+                        '" text-anchor="middle" fill="var(--text-muted)" font-size="9">' +
+                        escapeHtml(label.slice(0, 5)) + '</text>'
+                    : '') +
+                '</g>';
         }).join('');
 
         return '<div class="profile-chart-wrap">' +
-            '<svg class="profile-score-chart" viewBox="0 0 ' + chartWidth + ' ' +
-                chartHeight + '" role="img" aria-label="Баллы последних ' +
-                points.length + ' тренировок, шкала от 0 до 100">' +
+            '<svg class="profile-score-chart" id="' + escapeHtml(chartId || 'profile-score-chart') +
+                '" viewBox="0 0 ' + width + ' ' + height +
+                '" role="img" aria-label="Игровые результаты за последние 30 дней">' +
                 '<text x="' + left + '" y="11" fill="var(--text-muted)" font-size="10">Баллы</text>' +
                 grid +
                 '<line x1="' + left + '" y1="' + top + '" x2="' + left +
-                    '" y2="' + bottom + '" stroke="var(--text-muted)" stroke-width="1"/>' +
+                    '" y2="' + bottom + '" stroke="var(--text-muted)"/>' +
                 '<line x1="' + left + '" y1="' + bottom + '" x2="' + right +
-                    '" y2="' + bottom + '" stroke="var(--text-muted)" stroke-width="1"/>' +
+                    '" y2="' + bottom + '" stroke="var(--text-muted)"/>' +
                 bars +
-                '<text x="' + ((left + right) / 2) + '" y="239" text-anchor="middle" ' +
-                    'fill="var(--text-muted)" font-size="11">Тренировки (по порядку)</text>' +
+                '<text x="' + ((left + right) / 2) + '" y="218" text-anchor="middle" ' +
+                    'fill="var(--text-muted)" font-size="10">Игровые сессии по датам</text>' +
             '</svg>' +
         '</div>';
     }
 
-    function renderAchievementIcon(iconName) {
-        const path = ICONS[iconName] || ICONS.star;
-
-        return '<svg class="achievement-svg-icon" viewBox="0 0 24 24" ' +
-            'aria-hidden="true" focusable="false" fill="none" stroke="currentColor" ' +
-            'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
-            path +
-        '</svg>';
-    }
-
-    function renderAchievements(unlockedIds) {
-        const unlocked = new Set(unlockedIds);
+    function renderAchievements(achievementIds) {
+        const unlocked = new Set(Array.isArray(achievementIds) ? achievementIds : []);
 
         return '<div class="achievements-grid">' +
-            Object.entries(ACHIEVEMENTS).map(([id, achievement]) => {
+            Object.entries(ACHIEVEMENTS).map(function (entry) {
+                const id = entry[0];
+                const item = entry[1];
                 const isUnlocked = unlocked.has(id);
 
                 return '<article class="achievement-card ' +
                     (isUnlocked ? 'is-unlocked' : 'is-locked') + '">' +
-                    '<span class="achievement-icon">' +
-                        renderAchievementIcon(achievement.icon) +
+                    '<span class="achievement-icon" aria-hidden="true">' +
+                        escapeHtml(item.icon) +
                     '</span>' +
                     '<div class="achievement-content">' +
-                        '<h4>' + escapeHtml(achievement.title) + '</h4>' +
-                        '<p>' + escapeHtml(achievement.description) + '</p>' +
+                        '<h4>' + escapeHtml(item.title) + '</h4>' +
+                        '<p>' + escapeHtml(item.description) + '</p>' +
                     '</div>' +
                     '<span class="achievement-status">' +
                         (isUnlocked ? 'Открыто' : 'Заблокировано') +
@@ -252,195 +327,755 @@
         '</div>';
     }
 
-    function renderRecentGames(history) {
-        if (!history.length) {
-            return '<p class="empty-state">Сыграй в тренажёр, чтобы здесь появились результаты.</p>';
+    function renderLessonProgress(progress) {
+        const lessons = progress && progress.completedLessons
+            ? progress.completedLessons
+            : {};
+
+        const rows = Array.from({ length: TOTAL_LESSONS }, function (_, index) {
+            const id = String(index + 1);
+            const result = lessons[id];
+
+            return '<div class="profile-lesson-row">' +
+                '<span>' + getLessonName(id) + '</span>' +
+                '<strong>' + (result ? formatScore(result.score) : '—') + '</strong>' +
+                '<span class="profile-muted">' +
+                    (result ? escapeHtml(formatDate(result.date)) : 'Не пройден') +
+                '</span>' +
+            '</div>';
+        }).join('');
+
+        const count = Object.keys(lessons).filter(function (id) {
+            return Number(id) >= 1 && Number(id) <= TOTAL_LESSONS;
+        }).length;
+
+        return '<div class="profile-lesson-progress">' +
+            '<div class="profile-progress-heading">' +
+                '<strong>Пройдено уроков: ' + count + ' из ' + TOTAL_LESSONS + '</strong>' +
+                '<span>' + Math.round(count / TOTAL_LESSONS * 100) + '%</span>' +
+            '</div>' +
+            '<div class="profile-progress-track" role="progressbar" ' +
+                'aria-valuemin="0" aria-valuemax="' + TOTAL_LESSONS +
+                '" aria-valuenow="' + count + '">' +
+                '<span style="width:' + (count / TOTAL_LESSONS * 100) + '%"></span>' +
+            '</div>' +
+            '<div class="profile-lesson-list">' + rows + '</div>' +
+        '</div>';
+    }
+
+    function renderDashboard(userId, includeIdentity) {
+        const stats = getUserStatistics(userId);
+        const progress = getUserProgress(userId);
+
+        if (!stats || !progress) {
+            return '<p class="empty-state">Статистика недоступна.</p>';
         }
 
-        return '<div class="recent-games-list">' +
-            history.slice(-5).reverse().map((session) =>
-                '<div class="recent-game-row">' +
-                    '<div class="recent-game-info">' +
-                        '<strong>' + escapeHtml(session.game || 'Тренировка') + '</strong>' +
-                        '<span>' + escapeHtml(getDateLabel(session.date)) +
-                            ' · ' + escapeHtml(session.level || 'Уровень не указан') + '</span>' +
+        const lessonScores = stats.lessons.map(function (item) {
+            return item.score;
+        });
+        const gameScores = stats.games.map(function (item) {
+            return item.score;
+        });
+        const average = getAverage(lessonScores.concat(gameScores));
+        const lessonCount = Object.keys(progress.completedLessons || {}).length;
+        const achievements = stats.achievements || [];
+
+        return (includeIdentity
+            ? '<div class="profile-user-heading">' +
+                '<div><span class="section-label">ЛИЧНАЯ СТАТИСТИКА</span>' +
+                '<h3>' + escapeHtml(stats.user.name) + '</h3>' +
+                '<p>' + escapeHtml(stats.user.roleName) +
+                    (stats.user.groupName ? ' · ' + escapeHtml(stats.user.groupName) : '') +
+                '</p></div>' +
+                '<span class="profile-period-label">Последние 30 дней</span>' +
+              '</div>'
+            : '') +
+            '<div class="profile-stats-grid">' +
+                '<article class="stat-card profile-stat-lessons">' +
+                    '<span class="stat-icon" aria-hidden="true">📚</span>' +
+                    '<span class="stat-value">' + Math.min(lessonCount, TOTAL_LESSONS) +
+                        '<small> / ' + TOTAL_LESSONS + '</small></span>' +
+                    '<span class="stat-label">Пройдено уроков</span>' +
+                    '<div class="profile-progress-track" role="progressbar" ' +
+                        'aria-valuemin="0" aria-valuemax="' + TOTAL_LESSONS +
+                        '" aria-valuenow="' + Math.min(lessonCount, TOTAL_LESSONS) + '">' +
+                        '<span style="width:' +
+                            (Math.min(lessonCount, TOTAL_LESSONS) / TOTAL_LESSONS * 100) +
+                            '%"></span>' +
                     '</div>' +
-                    '<strong class="recent-game-score">' +
-                        Math.round(Number(session.score) || 0) + ' / 100</strong>' +
-                '</div>'
-            ).join('') +
+                '</article>' +
+                '<article class="stat-card profile-stat-average">' +
+                    '<span class="stat-icon" aria-hidden="true">🎯</span>' +
+                    '<span class="stat-value">' + formatScore(average) + '</span>' +
+                    '<span class="stat-label">Средний балл</span>' +
+                    '<div class="profile-average-details">' +
+                        '<span>Уроки: <strong>' + formatScore(getAverage(lessonScores)) + '</strong></span>' +
+                        '<span>Игры: <strong>' + formatScore(getAverage(gameScores)) + '</strong></span>' +
+                    '</div>' +
+                '</article>' +
+                '<article class="stat-card profile-stat-achievements">' +
+                    '<span class="stat-icon" aria-hidden="true">🏆</span>' +
+                    '<span class="stat-value">' + achievements.length +
+                        '<small> / ' + Object.keys(ACHIEVEMENTS).length + '</small></span>' +
+                    '<span class="stat-label">Открыто достижений</span>' +
+                '</article>' +
+            '</div>' +
+            '<section class="profile-panel">' +
+                '<div class="profile-panel-header">' +
+                    '<div><span class="section-label">УЧЕБНЫЙ ПРОГРЕСС</span>' +
+                    '<h3>Результаты по урокам</h3></div>' +
+                '</div>' +
+                renderLessonProgress(progress) +
+            '</section>' +
+            '<section class="profile-panel">' +
+                '<div class="profile-panel-header">' +
+                    '<div><span class="section-label">ИГРОВАЯ АКТИВНОСТЬ</span>' +
+                    '<h3>Игровые сессии за последние 30 дней</h3></div>' +
+                    '<span class="profile-muted">' + stats.gameSessionsCount + ' сессий</span>' +
+                '</div>' +
+                renderChart(stats.games, 'profile-chart-' + escapeHtml(userId)) +
+            '</section>' +
+            '<section class="profile-panel">' +
+                '<div class="profile-panel-header">' +
+                    '<div><span class="section-label">НАГРАДЫ</span>' +
+                    '<h3>Достижения</h3></div>' +
+                    '<span class="achievement-count">' + achievements.length + ' / ' +
+                        Object.keys(ACHIEVEMENTS).length + '</span>' +
+                '</div>' +
+                renderAchievements(achievements) +
+            '</section>';
+    }
+
+    function renderLogin() {
+        if (actions) actions.hidden = true;
+
+        container.innerHTML =
+            '<section class="profile-login-panel">' +
+                '<div class="profile-panel-header">' +
+                    '<div><span class="section-label">АВТОРИЗАЦИЯ</span>' +
+                    '<h3>Вход в личный кабинет</h3>' +
+                    '<p>Введите логин и пароль, выданные администратором.</p></div>' +
+                '</div>' +
+                '<form id="profile-login-form" class="profile-login-form">' +
+                    '<label for="profile-login-name">Имя пользователя</label>' +
+                    '<input id="profile-login-name" name="name" type="text" ' +
+                        'autocomplete="username" required>' +
+                    '<label for="profile-login-password">Пароль</label>' +
+                    '<input id="profile-login-password" name="password" type="password" ' +
+                        'autocomplete="current-password" required>' +
+                    '<p class="profile-form-message" id="profile-login-message" ' +
+                        'role="alert" aria-live="polite"></p>' +
+                    '<button type="submit" class="button button-primary">Войти</button>' +
+                '</form>' +
+                '<div class="profile-demo-access">' +
+                    '<h4>Демо-доступы для проверки</h4>' +
+                    '<ul>' +
+                        '<li><strong>admin</strong> / <code>1234</code> — администратор</li>' +
+                        '<li><strong>Иванов И.И.</strong> / <code>1111</code> — преподаватель</li>' +
+                        '<li><strong>Смирнов Алексей</strong> / <code>2222</code> — студент</li>' +
+                    '</ul>' +
+                '</div>' +
+            '</section>';
+
+        updateHeaderUser();
+    }
+
+    function updateHeaderUser() {
+        const headerActions = document.querySelector('.header-actions');
+        if (!headerActions) return;
+
+        let status = document.getElementById('profile-header-user');
+        const user = getCurrentUser();
+
+        if (!user) {
+            if (status) status.remove();
+            return;
+        }
+
+        if (!status) {
+            status = document.createElement('div');
+            status.id = 'profile-header-user';
+            status.className = 'profile-header-user';
+            const profileButton = document.getElementById('nav-profile');
+            if (profileButton && profileButton.parentNode === headerActions) {
+                headerActions.insertBefore(status, profileButton);
+            } else {
+                headerActions.insertBefore(status, headerActions.firstChild);
+            }
+        }
+
+        status.innerHTML =
+            '<span class="profile-header-identity">' +
+                '<strong>' + escapeHtml(user.name) + '</strong>' +
+                '<small>' + escapeHtml(ROLE_NAMES[user.role] || user.role) + '</small>' +
+            '</span>' +
+            '<button type="button" class="button button-secondary profile-logout-button" ' +
+                'data-profile-action="logout">Выйти</button>';
+    }
+
+    function renderAdminUsers() {
+        const users = getUsers();
+        const groups = getGroups();
+
+        const rows = users.map(function (user) {
+            const group = groups.find(function (item) {
+                return item.id === user.groupId;
+            });
+
+            return '<tr>' +
+                '<td class="sticky-first-column">' + escapeHtml(user.name) + '</td>' +
+                '<td>' + escapeHtml(ROLE_NAMES[user.role] || user.role) + '</td>' +
+                '<td>' + escapeHtml(group ? group.name : '—') + '</td>' +
+                '<td><code>' + escapeHtml(user.password) + '</code></td>' +
+                '<td><button type="button" class="button button-danger button-small" ' +
+                    'data-profile-action="delete-user" data-user-id="' +
+                    escapeHtml(user.id) + '"' +
+                    (user.id === getCurrentUser().id ? ' disabled' : '') +
+                    '>Удалить</button></td>' +
+            '</tr>';
+        }).join('');
+
+        return '<section class="profile-panel">' +
+            '<div class="profile-panel-header">' +
+                '<div><span class="section-label">АДМИНИСТРИРОВАНИЕ</span>' +
+                '<h3>Управление пользователями</h3></div>' +
+            '</div>' +
+            '<form id="admin-create-user-form" class="profile-admin-form">' +
+                '<div class="profile-form-field"><label for="admin-user-name">Имя</label>' +
+                    '<input id="admin-user-name" name="name" type="text" required></div>' +
+                '<div class="profile-form-field"><label for="admin-user-password">Пароль</label>' +
+                    '<input id="admin-user-password" name="password" type="text" required></div>' +
+                '<div class="profile-form-field"><label for="admin-user-role">Роль</label>' +
+                    '<select id="admin-user-role" name="role">' +
+                        '<option value="student">Студент</option>' +
+                        '<option value="teacher">Преподаватель</option>' +
+                        '<option value="admin">Администратор</option>' +
+                    '</select></div>' +
+                '<div class="profile-form-field" id="admin-user-group-field">' +
+                    '<label for="admin-user-group">Группа</label>' +
+                    '<select id="admin-user-group" name="groupId">' +
+                        '<option value="">Без группы</option>' +
+                        groups.map(function (group) {
+                            return '<option value="' + escapeHtml(group.id) + '">' +
+                                escapeHtml(group.name) + '</option>';
+                        }).join('') +
+                    '</select></div>' +
+                '<button type="submit" class="button button-primary">Создать пользователя</button>' +
+                '<p class="profile-form-message" id="admin-user-message" role="status"></p>' +
+            '</form>' +
+            '<div class="table-wrapper">' +
+                '<table class="profile-data-table">' +
+                    '<thead><tr><th class="sticky-first-column">Имя пользователя</th>' +
+                    '<th>Роль</th><th>Группа</th><th>Пароль</th><th>Действие</th></tr></thead>' +
+                    '<tbody>' + (rows || '<tr><td colspan="5">Пользователей пока нет.</td></tr>') + '</tbody>' +
+                '</table>' +
+            '</div>' +
+        '</section>';
+    }
+
+    function renderAdminGroups() {
+        const groups = getGroups();
+        const teachers = getUsers().filter(function (user) {
+            return user.role === 'teacher';
+        });
+
+        const rows = groups.map(function (group) {
+            return '<tr>' +
+                '<td class="sticky-first-column">' + escapeHtml(group.name) + '</td>' +
+                '<td><select class="profile-inline-select" data-group-teacher="' +
+                    escapeHtml(group.id) + '">' +
+                    '<option value="">Не назначен</option>' +
+                    teachers.map(function (teacher) {
+                        return '<option value="' + escapeHtml(teacher.id) + '"' +
+                            (teacher.id === group.teacherId ? ' selected' : '') + '>' +
+                            escapeHtml(teacher.name) + '</option>';
+                    }).join('') +
+                '</select></td>' +
+            '</tr>';
+        }).join('');
+
+        return '<section class="profile-panel">' +
+            '<div class="profile-panel-header">' +
+                '<div><span class="section-label">АДМИНИСТРИРОВАНИЕ</span>' +
+                '<h3>Управление группами</h3></div>' +
+            '</div>' +
+            '<form id="admin-create-group-form" class="profile-admin-form">' +
+                '<div class="profile-form-field"><label for="admin-group-name">Название группы</label>' +
+                    '<input id="admin-group-name" name="name" type="text" required></div>' +
+                '<div class="profile-form-field"><label for="admin-group-teacher">Преподаватель</label>' +
+                    '<select id="admin-group-teacher" name="teacherId">' +
+                        '<option value="">Не назначен</option>' +
+                        teachers.map(function (teacher) {
+                            return '<option value="' + escapeHtml(teacher.id) + '">' +
+                                escapeHtml(teacher.name) + '</option>';
+                        }).join('') +
+                    '</select></div>' +
+                '<button type="submit" class="button button-primary">Создать группу</button>' +
+                '<p class="profile-form-message" id="admin-group-message" role="status"></p>' +
+            '</form>' +
+            '<div class="table-wrapper">' +
+                '<table class="profile-data-table">' +
+                    '<thead><tr><th class="sticky-first-column">Группа</th><th>Закреплённый преподаватель</th></tr></thead>' +
+                    '<tbody>' + (rows || '<tr><td colspan="2">Группы пока не созданы.</td></tr>') + '</tbody>' +
+                '</table>' +
+            '</div>' +
+        '</section>';
+    }
+
+    function renderDailyTable(options) {
+        const storage = getStorage();
+        const rows = storage && typeof storage.getDailyStatistics === 'function'
+            ? storage.getDailyStatistics(options)
+            : [];
+
+        const games = getVisibleGames();
+        const headers = games.map(function (game) {
+            return '<th>' + escapeHtml(game.name) + '</th>';
+        }).join('');
+
+        const body = rows.map(function (row) {
+            const lessonCells = Array.from({ length: TOTAL_LESSONS }, function (_, index) {
+                const score = row.lessons[String(index + 1)];
+                return '<td>' + (score === undefined ? '—' : formatScore(score)) + '</td>';
+            }).join('');
+
+            const gameCells = games.map(function (game) {
+                const result = row.games[game.id];
+                return '<td>' + (result ? formatScore(result.score) : '—') + '</td>';
+            }).join('');
+
+            const roleOrGroup = row.role === 'student'
+                ? escapeHtml(row.groupName || 'Без группы')
+                : escapeHtml(row.roleName);
+
+            return '<tr>' +
+                '<td class="sticky-first-column"><button type="button" ' +
+                    'class="profile-table-link" data-profile-action="open-user" ' +
+                    'data-user-id="' + escapeHtml(row.userId) + '">' +
+                    escapeHtml(row.name) + '</button></td>' +
+                '<td>' + roleOrGroup + '</td>' +
+                lessonCells + gameCells +
+            '</tr>';
+        }).join('');
+
+        return '<div class="table-wrapper">' +
+            '<table class="profile-data-table profile-statistics-table">' +
+                '<thead><tr><th class="sticky-first-column">' +
+                    (options.role === undefined ? 'ФИО студента' : 'Имя пользователя') +
+                '</th><th>' + (options.role === undefined ? 'Группа' : 'Роль / группа') +
+                '</th>' +
+                Array.from({ length: TOTAL_LESSONS }, function (_, index) {
+                    return '<th>Урок ' + (index + 1) + '</th>';
+                }).join('') +
+                headers +
+                '</tr></thead>' +
+                '<tbody>' + (body || '<tr><td colspan="' + (2 + TOTAL_LESSONS + games.length) +
+                    '">За выбранную дату результатов нет.</td></tr>') + '</tbody>' +
+            '</table>' +
         '</div>';
+    }
+
+    function renderTeacherArea(user) {
+        const groups = getGroups().filter(function (group) {
+            return group.teacherId === user.id;
+        });
+
+        const date = selectedTeacherDate || getToday();
+
+        return '<div class="profile-role-tabs" role="tablist" aria-label="Разделы преподавателя">' +
+                '<button type="button" class="nav-tab ' +
+                    (activeTeacherTab === 'personal' ? 'active' : '') +
+                    '" data-profile-action="teacher-tab" data-tab="personal">Моя статистика</button>' +
+                '<button type="button" class="nav-tab ' +
+                    (activeTeacherTab === 'students' ? 'active' : '') +
+                    '" data-profile-action="teacher-tab" data-tab="students">Статистика студентов моих групп</button>' +
+            '</div>' +
+            (activeTeacherTab === 'personal'
+                ? renderDashboard(user.id, false)
+                : '<section class="profile-panel">' +
+                    '<div class="profile-panel-header">' +
+                        '<div><span class="section-label">УЧЕБНАЯ ГРУППА</span>' +
+                        '<h3>Статистика студентов моих групп</h3></div>' +
+                    '</div>' +
+                    '<div class="profile-filter-row">' +
+                        '<div class="profile-form-field"><label for="teacher-stat-date">Дата</label>' +
+                            '<input id="teacher-stat-date" type="date" value="' + escapeHtml(date) + '"></div>' +
+                        '<div class="profile-form-field"><label for="teacher-stat-group">Группа</label>' +
+                            '<select id="teacher-stat-group">' +
+                                '<option value="all">Все мои группы</option>' +
+                                groups.map(function (group) {
+                                    return '<option value="' + escapeHtml(group.id) + '"' +
+                                        (selectedTeacherGroup === group.id ? ' selected' : '') + '>' +
+                                        escapeHtml(group.name) + '</option>';
+                                }).join('') +
+                            '</select></div>' +
+                    '</div>' +
+                    '<p class="profile-muted">Нажмите на ФИО, чтобы открыть подробную статистику студента за 30 дней.</p>' +
+                    renderDailyTable({
+                        date: date,
+                        groupId: selectedTeacherGroup === 'all' ? undefined : selectedTeacherGroup,
+                        role: undefined
+                    }) +
+                '</section>');
+    }
+
+    function renderAdminArea() {
+        const date = selectedAdminDate || getToday();
+
+        return renderAdminUsers() +
+            renderAdminGroups() +
+            '<section class="profile-panel">' +
+                '<div class="profile-panel-header">' +
+                    '<div><span class="section-label">АНАЛИТИКА</span>' +
+                    '<h3>Общая статистика пользователей</h3></div>' +
+                '</div>' +
+                '<div class="profile-filter-row">' +
+                    '<div class="profile-form-field"><label for="admin-stat-date">Дата</label>' +
+                        '<input id="admin-stat-date" type="date" value="' + escapeHtml(date) + '"></div>' +
+                    '<div class="profile-form-field"><label for="admin-stat-role">Роль</label>' +
+                        '<select id="admin-stat-role">' +
+                            '<option value="all"' + (selectedAdminRole === 'all' ? ' selected' : '') + '>Все</option>' +
+                            '<option value="student"' + (selectedAdminRole === 'student' ? ' selected' : '') + '>Студенты</option>' +
+                            '<option value="teacher"' + (selectedAdminRole === 'teacher' ? ' selected' : '') + '>Преподаватели</option>' +
+                            '<option value="admin"' + (selectedAdminRole === 'admin' ? ' selected' : '') + '>Администраторы</option>' +
+                        '</select></div>' +
+                '</div>' +
+                '<p class="profile-muted">Нажмите на имя пользователя, чтобы открыть подробную статистику за последние 30 дней.</p>' +
+                renderDailyTable({
+                    date: date,
+                    role: selectedAdminRole
+                }) +
+            '</section>';
+    }
+
+    function renderUserDetail(userId) {
+        const stats = getUserStatistics(userId);
+
+        if (!stats) {
+            currentDetailUserId = null;
+            renderProfile();
+            return;
+        }
+
+        const backLabel = getCurrentUser().role === 'teacher'
+            ? '← Назад к таблице'
+            : '← Назад к общей статистике';
+
+        container.innerHTML =
+            '<div class="profile-detail-actions">' +
+                '<button type="button" class="button button-secondary" ' +
+                    'data-profile-action="back-to-dashboard">' +
+                    backLabel +
+                '</button>' +
+            '</div>' +
+            renderDashboard(userId, true);
     }
 
     function renderProfile() {
         if (!container) return;
 
-        if (window.StorageManager &&
-            typeof window.StorageManager.checkAchievements === 'function') {
-            window.StorageManager.checkAchievements();
-        }
+        const storage = getStorage();
 
-        const data = getData();
-        const completedCount = getCompletedLessons(data.completedLessons);
-        const lessonProgress = Math.round(
-            (completedCount / TOTAL_LESSONS) * 100
-        );
-
-        const testAverage = getAverage(
-            Object.values(data.completedLessons)
-        );
-        const gameAverage = getAverage(
-            data.gameHistory.map((session) => session.score)
-        );
-
-        const unlockedAchievements = data.achievements.filter((id) =>
-            Object.prototype.hasOwnProperty.call(ACHIEVEMENTS, id)
-        );
-
-        container.innerHTML =
-            '<div class="profile-stats-grid">' +
-                '<article class="stat-card profile-stat-lessons">' +
-                    '<span class="stat-icon" aria-hidden="true">📚</span>' +
-                    '<span class="stat-value">' + completedCount +
-                        '<small> / ' + TOTAL_LESSONS + '</small></span>' +
-                    '<span class="stat-label">Пройдено уроков</span>' +
-                    '<div class="profile-progress-track" role="progressbar" ' +
-                        'aria-label="Прогресс прохождения уроков" aria-valuemin="0" ' +
-                        'aria-valuemax="' + TOTAL_LESSONS + '" aria-valuenow="' +
-                        completedCount + '">' +
-                        '<span style="width:' + lessonProgress + '%"></span>' +
-                    '</div>' +
-                    '<span class="profile-progress-caption">' + lessonProgress + '% завершено</span>' +
-                '</article>' +
-
-                '<article class="stat-card profile-stat-average">' +
-                    '<span class="stat-icon" aria-hidden="true">🎯</span>' +
-                    '<span class="stat-value">' +
-                        formatAverage(getAverage([testAverage, gameAverage].filter((v) => v !== null))) +
-                    '</span>' +
-                    '<span class="stat-label">Средний балл</span>' +
-                    '<div class="profile-average-details">' +
-                        '<span>Тесты: <strong>' + formatAverage(testAverage) + '</strong></span>' +
-                        '<span>Игры: <strong>' + formatAverage(gameAverage) + '</strong></span>' +
-                    '</div>' +
-                '</article>' +
-
-                '<article class="stat-card profile-stat-achievements">' +
-                    '<span class="stat-icon" aria-hidden="true">🏆</span>' +
-                    '<span class="stat-value">' + unlockedAchievements.length +
-                        '<small> / ' + Object.keys(ACHIEVEMENTS).length + '</small></span>' +
-                    '<span class="stat-label">Открыто достижений</span>' +
-                '</article>' +
-            '</div>' +
-
-            '<section class="profile-panel">' +
-                '<div class="profile-panel-header">' +
-                    '<div><span class="section-label">РЕЗУЛЬТАТЫ</span>' +
-                    '<h3>Баллы последних тренировок</h3></div>' +
-                    '<span class="profile-muted">До 10 занятий</span>' +
-                '</div>' +
-                renderChart(data.gameHistory) +
-            '</section>' +
-
-            '<section class="profile-panel">' +
-                '<div class="profile-panel-header">' +
-                    '<div><span class="section-label">НАГРАДЫ</span>' +
-                    '<h3>Достижения</h3></div>' +
-                    '<span class="achievement-count">' +
-                        unlockedAchievements.length + ' / ' +
-                        Object.keys(ACHIEVEMENTS).length + '</span>' +
-                '</div>' +
-                renderAchievements(unlockedAchievements) +
-            '</section>' +
-
-            '<section class="profile-panel">' +
-                '<div class="profile-panel-header">' +
-                    '<div><span class="section-label">ИСТОРИЯ</span>' +
-                    '<h3>Последние игры</h3></div>' +
-                '</div>' +
-                renderRecentGames(data.gameHistory) +
-            '</section>';
-    }
-
-    function handleDemoProgress() {
-        if (
-            !window.StorageManager ||
-            typeof window.StorageManager.loadDemoData !== 'function'
-        ) {
-            window.alert('Модуль хранения прогресса пока недоступен.');
+        if (!storage) {
+            container.innerHTML = '<p class="empty-state">Модуль локального хранилища не загружен.</p>';
             return;
         }
 
-        const saved = window.StorageManager.loadDemoData();
+        if (typeof storage.cleanupExpiredRecords === 'function') {
+            storage.cleanupExpiredRecords();
+        }
 
-        if (saved === false) {
-            window.alert('Не удалось загрузить демо-прогресс. Проверь доступность localStorage.');
+        const user = getCurrentUser();
+        updateHeaderUser();
+
+        if (!user) {
+            currentDetailUserId = null;
+            renderLogin();
+            return;
+        }
+
+        if (actions) actions.hidden = user.role !== 'admin';
+
+        if (currentDetailUserId) {
+            renderUserDetail(currentDetailUserId);
+            return;
+        }
+
+        if (user.role === 'student') {
+            container.innerHTML = renderDashboard(user.id, true);
+            return;
+        }
+
+        if (user.role === 'teacher') {
+            container.innerHTML = renderTeacherArea(user);
+            return;
+        }
+
+        if (user.role === 'admin') {
+            container.innerHTML = renderAdminArea();
+            return;
+        }
+
+        container.innerHTML = '<p class="empty-state">Неизвестная роль пользователя.</p>';
+    }
+
+    function setFormMessage(id, message, isError) {
+        const element = document.getElementById(id);
+        if (!element) return;
+
+        element.textContent = message;
+        element.classList.toggle('is-error', Boolean(isError));
+        element.classList.toggle('is-success', Boolean(message) && !isError);
+    }
+
+    function handleLogin(form) {
+        const storage = getStorage();
+        if (!storage || typeof storage.login !== 'function') return;
+
+        const formData = new FormData(form);
+        const result = storage.login(
+            formData.get('name'),
+            formData.get('password')
+        );
+
+        if (!result.success) {
+            setFormMessage('profile-login-message', result.error || 'Не удалось войти.', true);
+            return;
+        }
+
+        currentDetailUserId = null;
+        activeTeacherTab = 'personal';
+        selectedTeacherGroup = 'all';
+        selectedTeacherDate = getToday();
+        selectedAdminDate = getToday();
+        selectedAdminRole = 'all';
+
+        renderProfile();
+    }
+
+    function handleLogout() {
+        const storage = getStorage();
+        if (!storage || typeof storage.logout !== 'function') return;
+
+        storage.logout();
+        currentDetailUserId = null;
+        renderProfile();
+    }
+
+    function handleCreateUser(form) {
+        const storage = getStorage();
+        if (!storage || typeof storage.createUser !== 'function') return;
+
+        const data = new FormData(form);
+        const result = storage.createUser({
+            name: data.get('name'),
+            password: data.get('password'),
+            role: data.get('role'),
+            groupId: data.get('groupId')
+        });
+
+        if (!result.success) {
+            setFormMessage('admin-user-message', result.error || 'Не удалось создать пользователя.', true);
             return;
         }
 
         renderProfile();
     }
 
-    function handleResetProgress() {
-        if (
-            !window.StorageManager ||
-            typeof window.StorageManager.resetData !== 'function'
-        ) {
-            window.alert('Модуль хранения прогресса пока недоступен.');
-            return;
-        }
+    function handleCreateGroup(form) {
+        const storage = getStorage();
+        if (!storage || typeof storage.createGroup !== 'function') return;
 
-        const confirmed = window.confirm(
-            'Сбросить весь прогресс? Уроки, результаты тренировок и достижения будут удалены.'
-        );
+        const data = new FormData(form);
+        const result = storage.createGroup({
+            name: data.get('name'),
+            teacherId: data.get('teacherId')
+        });
 
-        if (!confirmed) return;
-
-        const reset = window.StorageManager.resetData();
-
-        if (reset === false) {
-            window.alert('Не удалось сбросить прогресс. Проверь доступность localStorage.');
+        if (!result.success) {
+            setFormMessage('admin-group-message', result.error || 'Не удалось создать группу.', true);
             return;
         }
 
         renderProfile();
     }
 
-    function ensureResetButton() {
-        const actions = document.querySelector('.profile-actions');
-        if (!actions || document.getElementById('reset-progress')) return;
+    function handleDeleteUser(userId) {
+        const user = getStorage().getUserById(userId);
+        if (!user) return;
 
-        const resetButton = document.createElement('button');
-        resetButton.type = 'button';
-        resetButton.className = 'button button-secondary';
-        resetButton.id = 'reset-progress';
-        resetButton.innerHTML =
-            '<span aria-hidden="true">↺</span> Сбросить прогресс';
+        if (!window.confirm('Удалить пользователя «' + user.name +
+            '» и всю его статистику? Это действие нельзя отменить.')) {
+            return;
+        }
 
-        actions.appendChild(resetButton);
-        resetButton.addEventListener('click', handleResetProgress);
+        const result = getStorage().deleteUser(userId);
+
+        if (!result.success) {
+            window.alert(result.error || 'Не удалось удалить пользователя.');
+            return;
+        }
+
+        renderProfile();
+    }
+
+    function handleRestoreDemo() {
+        const storage = getStorage();
+
+        if (!storage || typeof storage.restoreDemoDatabase !== 'function') {
+            window.alert('Функция восстановления демо-базы недоступна.');
+            return;
+        }
+
+        if (!window.confirm(
+            'Восстановить демо-базу? Текущие пользователи, группы и результаты будут заменены демонстрационными данными.'
+        )) {
+            return;
+        }
+
+        const result = storage.restoreDemoDatabase();
+
+        if (!result.success) {
+            window.alert(result.error || 'Не удалось восстановить демо-базу.');
+            return;
+        }
+
+        currentDetailUserId = null;
+        renderProfile();
+    }
+
+    function handleActionClick(button) {
+        const action = button.dataset.profileAction;
+
+        if (action === 'logout') {
+            handleLogout();
+        } else if (action === 'open-user') {
+            currentDetailUserId = button.dataset.userId;
+            renderProfile();
+            container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (action === 'back-to-dashboard') {
+            currentDetailUserId = null;
+            renderProfile();
+        } else if (action === 'teacher-tab') {
+            activeTeacherTab = button.dataset.tab === 'students' ? 'students' : 'personal';
+            renderProfile();
+        } else if (action === 'delete-user') {
+            handleDeleteUser(button.dataset.userId);
+        }
+    }
+
+    function handleChange(target) {
+        if (target.id === 'admin-user-role') {
+            const groupField = document.getElementById('admin-user-group-field');
+            if (groupField) {
+                groupField.hidden = target.value !== 'student';
+            }
+        }
+
+        if (target.matches('[data-group-teacher]')) {
+            const result = getStorage().updateGroup(
+                target.dataset.groupTeacher,
+                { teacherId: target.value }
+            );
+
+            if (!result.success) {
+                window.alert(result.error || 'Не удалось назначить преподавателя.');
+                renderProfile();
+            }
+        }
+
+        if (target.id === 'teacher-stat-date') {
+            selectedTeacherDate = target.value || getToday();
+            renderProfile();
+        }
+
+        if (target.id === 'teacher-stat-group') {
+            selectedTeacherGroup = target.value || 'all';
+            renderProfile();
+        }
+
+        if (target.id === 'admin-stat-date') {
+            selectedAdminDate = target.value || getToday();
+            renderProfile();
+        }
+
+        if (target.id === 'admin-stat-role') {
+            selectedAdminRole = target.value || 'all';
+            renderProfile();
+        }
+    }
+
+    function handleSubmit(event) {
+        const form = event.target;
+
+        if (form.id === 'profile-login-form') {
+            event.preventDefault();
+            handleLogin(form);
+        } else if (form.id === 'admin-create-user-form') {
+            event.preventDefault();
+            handleCreateUser(form);
+        } else if (form.id === 'admin-create-group-form') {
+            event.preventDefault();
+            handleCreateGroup(form);
+        }
+    }
+
+    function bindEvents() {
+        if (container && !container.dataset.profileEventsBound) {
+            container.addEventListener('click', function (event) {
+                const button = event.target.closest('[data-profile-action]');
+                if (button) handleActionClick(button);
+            });
+
+            container.addEventListener('change', function (event) {
+                handleChange(event.target);
+            });
+
+            container.addEventListener('submit', handleSubmit);
+            container.dataset.profileEventsBound = 'true';
+        }
+
+        if (demoButton && !demoButton.dataset.profileBound) {
+            demoButton.textContent = '↻ Восстановить демо-базу';
+            demoButton.addEventListener('click', handleRestoreDemo);
+            demoButton.dataset.profileBound = 'true';
+        }
+
+        if (actions) {
+            actions.hidden = true;
+        }
+
+        if (!document.body.dataset.profileHeaderEventsBound) {
+            document.body.addEventListener('click', function (event) {
+                const logoutButton = event.target.closest(
+                    '[data-profile-action="logout"]'
+                );
+                if (logoutButton) handleLogout();
+            });
+            document.body.dataset.profileHeaderEventsBound = 'true';
+        }
     }
 
     function initProfile() {
         if (!container) return;
 
-        if (demoButton && !demoButton.dataset.profileBound) {
-            demoButton.addEventListener('click', handleDemoProgress);
-            demoButton.dataset.profileBound = 'true';
-        }
-
-        ensureResetButton();
+        bindEvents();
         renderProfile();
 
         window.addEventListener('memorylab:progress-updated', renderProfile);
-        window.addEventListener('storage', (event) => {
-            if (event.key === 'mindforge_data') renderProfile();
+
+        window.addEventListener('storage', function (event) {
+            if (event.key === STORAGE_KEY) {
+                renderProfile();
+            }
         });
     }
 
     window.MemoryProfile = Object.freeze({
         init: initProfile,
-        render: renderProfile
+        render: renderProfile,
+        updateHeader: updateHeaderUser
     });
 
     if (document.readyState === 'loading') {
