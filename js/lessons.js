@@ -56,8 +56,12 @@
 
     container.innerHTML = lessons.map((lesson, index) => {
       const completed = Object.prototype.hasOwnProperty.call(progress, lesson.id);
+      const savedResult = progress[lesson.id];
+      const savedScore = savedResult && typeof savedResult === 'object'
+        ? savedResult.score
+        : savedResult;
       const status = completed
-        ? '<span class="status-badge">Пройден · ' + escapeHtml(progress[lesson.id]) + '%</span>'
+        ? '<span class="status-badge">Пройден · ' + escapeHtml(savedScore) + '%</span>'
         : '';
       return '<article class="lesson-card" data-lesson-id="' + escapeHtml(lesson.id) + '">' +
         '<div class="lesson-card-header"><div><span class="lesson-number">Урок ' +
