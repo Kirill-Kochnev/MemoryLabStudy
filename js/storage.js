@@ -1,407 +1,611 @@
-'use strict';
+(() => {
+    'use strict';
 
-/**
- * StorageManager
- * Управление сохранением прогресса образовательной платформы MindForge.
- *
- * Ключ localStorage: mindforge_data
- *
- * Структура данных:
- * {
- *   theme: 'light' | 'dark',
- *   completedLessons: {
- *     [lessonId]: bestScore
- *   },
- *   gameHistory: [
- *     { date: 'DD.MM', game: 'Название', level: 'Новичок', score: 85 }
- *   ],
- *   achievements: ['first_lesson', ...]
- * }
- */
-
-const StorageManager = (() => {
-    const STORAGE_KEY = 'mindforge_data';
-    const MAX_GAME_HISTORY = 15;
+    const STORAGE_KEY = 'mindforge_db';
+    const THEME_KEY = 'mindforge_theme';
     const TOTAL_LESSONS = 5;
+    const DAY_MS = 24 * 60 * 60 * 1000;
 
-    const DEFAULT_DATA = {
-        theme: 'light',
-        completedLessons: {},
-        gameHistory: [],
-        achievements: [],
-        lastViewedLessonId: null,
-        lastEnteredGameId: null
+    const ROLE_NAMES = {
+        admin: 'Администратор',
+        teacher: 'Преподаватель',
+        student: 'Студент'
     };
+
+    const GAME_CATALOG = [
+        { id: 'pairs', name: 'Поиск пар', aliases: ['поиск пар'] },
+        { id: 'number', name: 'Запомни число', aliases: ['запомни число'] },
+        { id: 'words', name: 'Словесная цепочка', aliases: ['словесная цепочка'] },
+        { id: 'matrix', name: 'Матрица памяти', aliases: ['матрица памяти'] },
+        { id: 'change', name: 'Найди изменение', aliases: ['найди изменение'] },
+        { id: 'route', name: 'Маршрут', aliases: ['маршрут'] }
+    ];
 
     const ACHIEVEMENTS = {
-        first_lesson: {
-            title: 'Первый шаг',
-            description: 'Пройден первый урок'
-        },
-        all_lessons: {
-            title: 'Знаток памяти',
-            description: 'Пройдены все 5 уроков'
-        },
-        perfect_score: {
-            title: 'Идеальный результат',
-            description: 'Получено 100% в тесте'
-        },
-        pro_game: {
-            title: 'Профессионал',
-            description: 'Сыграна игра на уровне «Профи»'
-        },
-        five_games: {
-            title: 'Начинающий игрок',
-            description: 'Сыграно 5 игр'
-        }
+        first_lesson: { title: 'Первый шаг', description: 'Пройден первый урок' },
+        all_lessons: { title: 'Знаток памяти', description: 'Пройдены все 5 уроков' },
+        perfect_score: { title: 'Идеальный результат', description: 'Получено 100 баллов за тест' },
+        pro_game: { title: 'Профессионал', description: 'Завершена тренировка на уровне «Профи»' },
+        five_games: { title: 'Начинающий игрок', description: 'Проведено не менее 5 тренировок' }
     };
 
-    function cloneData(data) {
-        return JSON.parse(JSON.stringify(data));
+    function createEmptyDatabase() {
+        return { currentUserId: null, groups: [], users: [], progress: {} };
     }
 
-    function isStorageAvailable() {
-        try {
-            const testKey = '__mindforge_storage_test__';
-            localStorage.setItem(testKey, 'test');
-            localStorage.removeItem(testKey);
-            return true;
-        } catch (error) {
-            return false;
-        }
+    function clone(value) {
+        return JSON.parse(JSON.stringify(value));
     }
 
-    function getCurrentDate() {
+    function localDate(date) {
+        const d = date instanceof Date ? date : new Date(date);
+        return d.getFullYear() + '-' +
+            String(d.getMonth() + 1).padStart(2, '0') + '-' +
+            String(d.getDate()).padStart(2, '0');
+    }
+
+    function getToday() {
+        return localDate(new Date());
+    }
+
+    function validDate(value) {
+        return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+            !Number.isNaN(new Date(value + 'T00:00:00').getTime());
+    }
+
+    function cutoffDate(days) {
         const date = new Date();
-        const day = String(date.getDate()).padStart(2, '0');
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        return `${day}.${month}`;
+        date.setHours(0, 0, 0, 0);
+        date.setDate(date.getDate() - days);
+        return localDate(date);
     }
 
-    function normalizeData(data) {
-        if (!data || typeof data !== 'object' || Array.isArray(data)) {
-            return cloneData(DEFAULT_DATA);
-        }
+    function makeId(prefix) {
+        return prefix + '_' + Date.now().toString(36) + '_' +
+            Math.random().toString(36).slice(2, 9);
+    }
+
+    function normalizeDatabase(source) {
+        const data = source && typeof source === 'object' && !Array.isArray(source)
+            ? source
+            : createEmptyDatabase();
 
         const normalized = {
-            theme: data.theme === 'dark' ? 'dark' : 'light',
-            completedLessons: {},
-            gameHistory: [],
-            achievements: [],
-            lastViewedLessonId: typeof data.lastViewedLessonId === 'string'
-                ? data.lastViewedLessonId
-                : null,
-            lastEnteredGameId: typeof data.lastEnteredGameId === 'string'
-                ? data.lastEnteredGameId
-                : null
+            currentUserId: typeof data.currentUserId === 'string' ? data.currentUserId : null,
+            groups: Array.isArray(data.groups) ? data.groups.filter(group =>
+                group && typeof group.id === 'string' && typeof group.name === 'string'
+            ).map(group => ({
+                id: group.id,
+                name: group.name,
+                teacherId: typeof group.teacherId === 'string' ? group.teacherId : ''
+            })) : [],
+            users: Array.isArray(data.users) ? data.users.filter(user =>
+                user && typeof user.id === 'string' && typeof user.name === 'string' &&
+                ['admin', 'teacher', 'student'].includes(user.role)
+            ).map(user => ({
+                id: user.id,
+                name: user.name,
+                password: String(user.password == null ? '' : user.password),
+                role: user.role,
+                ...(user.role === 'student' && user.groupId ? { groupId: String(user.groupId) } : {})
+            })) : [],
+            progress: {}
         };
 
-        if (
-            data.completedLessons &&
-            typeof data.completedLessons === 'object' &&
-            !Array.isArray(data.completedLessons)
-        ) {
-            Object.entries(data.completedLessons).forEach(([lessonId, score]) => {
-                const numericScore = Number(score);
-                if (
-                    lessonId.trim() !== '' &&
-                    Number.isFinite(numericScore) &&
-                    numericScore >= 0 &&
-                    numericScore <= 100
-                ) {
-                    normalized.completedLessons[lessonId] = numericScore;
-                }
-            });
-        }
+        const validUserIds = new Set(normalized.users.map(user => user.id));
+        const sourceProgress = data.progress && typeof data.progress === 'object'
+            ? data.progress
+            : {};
 
-        if (Array.isArray(data.gameHistory)) {
-            normalized.gameHistory = data.gameHistory
-                .filter(session => (
-                    session &&
-                    typeof session === 'object' &&
-                    typeof session.game === 'string' &&
+        Object.keys(sourceProgress).forEach(userId => {
+            if (!validUserIds.has(userId)) return;
+            const item = sourceProgress[userId] || {};
+            const completedLessons = {};
+            const sourceLessons = item.completedLessons || {};
+
+            if (sourceLessons && typeof sourceLessons === 'object') {
+                Object.keys(sourceLessons).forEach(lessonId => {
+                    const result = sourceLessons[lessonId];
+                    const score = Number(result && result.score);
+                    if (Number.isFinite(score) && score >= 0 && score <= 100 && validDate(result.date)) {
+                        completedLessons[String(lessonId)] = {
+                            score: Math.round(score),
+                            date: result.date
+                        };
+                    }
+                });
+            }
+
+            const gameHistory = Array.isArray(item.gameHistory)
+                ? item.gameHistory.filter(session => session &&
+                    typeof session.gameId === 'string' &&
+                    typeof session.gameName === 'string' &&
                     typeof session.level === 'string' &&
+                    validDate(session.date) &&
                     Number.isFinite(Number(session.score))
-                ))
-                .map(session => ({
-                    date: typeof session.date === 'string'
-                        ? session.date
-                        : getCurrentDate(),
-                    game: session.game,
+                ).map(session => ({
+                    date: session.date,
+                    gameId: session.gameId,
+                    gameName: session.gameName,
                     level: session.level,
-                    score: Math.min(100, Math.max(0, Number(session.score)))
+                    score: Math.max(0, Math.min(100, Math.round(Number(session.score))))
                 }))
-                .slice(-MAX_GAME_HISTORY);
-        }
+                : [];
 
-        if (Array.isArray(data.achievements)) {
-            normalized.achievements = [
-                ...new Set(data.achievements.filter(id =>
-                    Object.prototype.hasOwnProperty.call(ACHIEVEMENTS, id)
-                ))
-            ];
+            normalized.progress[userId] = {
+                completedLessons,
+                gameHistory,
+                achievements: Array.isArray(item.achievements)
+                    ? Array.from(new Set(item.achievements.filter(id =>
+                        Object.prototype.hasOwnProperty.call(ACHIEVEMENTS, id)
+                    )))
+                    : []
+            };
+        });
+
+        if (!normalized.users.some(user => user.id === normalized.currentUserId)) {
+            normalized.currentUserId = null;
         }
 
         return normalized;
     }
 
-    function writeData(data) {
-        const normalized = normalizeData(data);
-
-        if (!isStorageAvailable()) {
-            console.error(
-                'StorageManager: localStorage недоступен. Данные не сохранены.'
-            );
-            return false;
-        }
-
+    function readRaw() {
         try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            return raw ? normalizeDatabase(JSON.parse(raw)) : createEmptyDatabase();
+        } catch (error) {
+            console.error('[MemoryLab] Ошибка чтения mindforge_db:', error);
+            return createEmptyDatabase();
+        }
+    }
+
+    function writeRaw(database) {
+        try {
+            const normalized = normalizeDatabase(database);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
             return true;
         } catch (error) {
-            console.error(
-                'StorageManager: ошибка сохранения данных.',
-                error
-            );
+            console.error('[MemoryLab] Не удалось сохранить mindforge_db:', error);
             return false;
         }
+    }
+
+    function ensureProgress(database, userId) {
+        if (!database.progress[userId]) {
+            database.progress[userId] = {
+                completedLessons: {},
+                gameHistory: [],
+                achievements: []
+            };
+        }
+        return database.progress[userId];
+    }
+
+    function cleanupDatabase(database) {
+        const minDate = cutoffDate(30);
+        database.users.forEach(user => {
+            const progress = ensureProgress(database, user.id);
+            Object.keys(progress.completedLessons).forEach(lessonId => {
+                if (progress.completedLessons[lessonId].date < minDate) {
+                    delete progress.completedLessons[lessonId];
+                }
+            });
+            progress.gameHistory = progress.gameHistory.filter(session => session.date >= minDate);
+        });
+        return database;
+    }
+
+    function cleanupExpiredRecords() {
+        const database = cleanupDatabase(readRaw());
+        return writeRaw(database);
     }
 
     function getData() {
-        if (!isStorageAvailable()) {
-            return cloneData(DEFAULT_DATA);
+        return clone(readRaw());
+    }
+
+    function getCurrentUser() {
+        const database = readRaw();
+        const user = database.users.find(item => item.id === database.currentUserId);
+        if (!user) return null;
+        const group = database.groups.find(item => item.id === user.groupId);
+        return {
+            ...clone(user),
+            roleName: ROLE_NAMES[user.role],
+            groupName: group ? group.name : ''
+        };
+    }
+
+    function getUserById(userId) {
+        const database = readRaw();
+        const user = database.users.find(item => item.id === userId);
+        if (!user) return null;
+        const group = database.groups.find(item => item.id === user.groupId);
+        return { ...clone(user), roleName: ROLE_NAMES[user.role], groupName: group ? group.name : '' };
+    }
+
+    function getUsers() {
+        return clone(readRaw().users);
+    }
+
+    function getGroups() {
+        return clone(readRaw().groups);
+    }
+
+    function getUserProgress(userId) {
+        const database = readRaw();
+        if (!database.users.some(user => user.id === userId)) return null;
+        return clone(ensureProgress(database, userId));
+    }
+
+    function updateAchievements(progress) {
+        const unlocked = new Set(progress.achievements || []);
+        const lessons = progress.completedLessons || {};
+        const history = progress.gameHistory || [];
+        if (Object.keys(lessons).length > 0) unlocked.add('first_lesson');
+        if (Array.from({ length: TOTAL_LESSONS }, (_, i) => String(i + 1))
+            .every(id => Object.prototype.hasOwnProperty.call(lessons, id))) {
+            unlocked.add('all_lessons');
         }
-
-        try {
-            const storedData = localStorage.getItem(STORAGE_KEY);
-
-            if (!storedData) {
-                const initialData = cloneData(DEFAULT_DATA);
-                writeData(initialData);
-                return initialData;
-            }
-
-            return cloneData(normalizeData(JSON.parse(storedData)));
-        } catch (error) {
-            console.error(
-                'StorageManager: ошибка чтения данных.',
-                error
-            );
-
-            const initialData = cloneData(DEFAULT_DATA);
-            writeData(initialData);
-            return initialData;
+        if (Object.values(lessons).some(item => Number(item.score) === 100)) {
+            unlocked.add('perfect_score');
         }
+        if (history.some(item => item.level.toLocaleLowerCase('ru-RU') === 'профи')) {
+            unlocked.add('pro_game');
+        }
+        if (history.length >= 5) unlocked.add('five_games');
+        progress.achievements = Array.from(unlocked);
     }
 
     function saveLessonResult(lessonId, score) {
-        const id = String(lessonId).trim();
+        const database = readRaw();
+        const userId = database.currentUserId;
         const numericScore = Number(score);
-
-        if (!id) {
-            console.error('StorageManager: необходимо указать ID урока.');
+        const id = String(lessonId == null ? '' : lessonId).trim();
+        if (!userId || !id || !Number.isFinite(numericScore) || numericScore < 0 || numericScore > 100) {
             return false;
         }
 
-        if (
-            !Number.isFinite(numericScore) ||
-            numericScore < 0 ||
-            numericScore > 100
-        ) {
-            console.error(
-                'StorageManager: результат урока должен быть числом от 0 до 100.'
-            );
-            return false;
+        cleanupDatabase(database);
+        const progress = ensureProgress(database, userId);
+        const previous = progress.completedLessons[id];
+        if (!previous || numericScore > previous.score || previous.date !== getToday()) {
+            progress.completedLessons[id] = { score: Math.round(numericScore), date: getToday() };
         }
-
-        const data = getData();
-        const previousScore = data.completedLessons[id];
-
-        if (previousScore === undefined || numericScore > previousScore) {
-            data.completedLessons[id] = numericScore;
-        }
-
-        const saved = writeData(data);
-        if (saved) checkAchievements();
+        updateAchievements(progress);
+        const saved = writeRaw(database);
+        if (saved) dispatchProgressUpdated();
         return saved;
+    }
+
+    function resolveGame(gameName) {
+        const name = String(gameName || '').trim();
+        const normalized = name.toLocaleLowerCase('ru-RU');
+        const found = GAME_CATALOG.find(game =>
+            game.name.toLocaleLowerCase('ru-RU') === normalized ||
+            game.aliases.includes(normalized)
+        );
+        return found || { id: normalized.replace(/\s+/g, '_') || 'unknown', name: name || 'Игра' };
     }
 
     function saveGameResult(gameName, level, score) {
-        const game = String(gameName || '').trim();
+        const database = readRaw();
+        const userId = database.currentUserId;
         const difficulty = String(level || '').trim();
         const numericScore = Number(score);
-
-        if (!game || !difficulty) {
-            console.error(
-                'StorageManager: необходимо указать название игры и уровень сложности.'
-            );
+        if (!userId || !difficulty || !Number.isFinite(numericScore) || numericScore < 0 || numericScore > 100) {
             return false;
         }
 
-        if (
-            !Number.isFinite(numericScore) ||
-            numericScore < 0 ||
-            numericScore > 100
-        ) {
-            console.error(
-                'StorageManager: результат игры должен быть числом от 0 до 100.'
-            );
-            return false;
-        }
-
-        const data = getData();
-        data.gameHistory.push({
-            date: getCurrentDate(),
-            game,
+        cleanupDatabase(database);
+        const game = resolveGame(gameName);
+        const progress = ensureProgress(database, userId);
+        progress.gameHistory.push({
+            date: getToday(),
+            gameId: game.id,
+            gameName: game.name,
             level: difficulty,
             score: Math.round(numericScore)
         });
-
-        if (data.gameHistory.length > MAX_GAME_HISTORY) {
-            data.gameHistory = data.gameHistory.slice(-MAX_GAME_HISTORY);
-        }
-
-        const saved = writeData(data);
-        if (saved) checkAchievements();
+        updateAchievements(progress);
+        const saved = writeRaw(database);
+        if (saved) dispatchProgressUpdated();
         return saved;
     }
 
-    function checkAchievements() {
-        const data = getData();
-        const unlocked = new Set(data.achievements);
-        const completedLessonIds = Object.keys(data.completedLessons);
-
-        if (completedLessonIds.length >= 1) {
-            unlocked.add('first_lesson');
+    function dispatchProgressUpdated() {
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('memorylab:progress-updated'));
         }
+    }
 
-        const hasAllLessons = Array.from(
-            { length: TOTAL_LESSONS },
-            (_, index) => String(index + 1)
-        ).every(lessonId =>
-            Object.prototype.hasOwnProperty.call(
-                data.completedLessons,
-                lessonId
-            )
+    function getUserStatistics(userId) {
+        const database = cleanupDatabase(readRaw());
+        const user = database.users.find(item => item.id === userId);
+        if (!user) return null;
+        const group = database.groups.find(item => item.id === user.groupId);
+        const progress = ensureProgress(database, userId);
+        const lessons = Object.entries(progress.completedLessons).map(([id, result]) => ({
+            lessonId: id,
+            score: result.score,
+            date: result.date
+        })).sort((a, b) => Number(a.lessonId) - Number(b.lessonId));
+        const games = progress.gameHistory.slice().sort((a, b) =>
+            a.date.localeCompare(b.date)
         );
-
-        if (hasAllLessons) {
-            unlocked.add('all_lessons');
-        }
-
-        if (Object.values(data.completedLessons).some(score =>
-            Number(score) === 100
-        )) {
-            unlocked.add('perfect_score');
-        }
-
-        if (data.gameHistory.some(session =>
-            session.level.toLowerCase() === 'профи'
-        )) {
-            unlocked.add('pro_game');
-        }
-
-        if (data.gameHistory.length >= 5) {
-            unlocked.add('five_games');
-        }
-
-        data.achievements = Array.from(unlocked);
-        writeData(data);
-        return [...data.achievements];
-    }
-
-    function loadDemoData() {
-        const demoData = {
-            theme: 'light',
-            completedLessons: {
-                1: 100,
-                2: 80,
-                3: 90
+        return {
+            user: {
+                id: user.id,
+                name: user.name,
+                role: user.role,
+                roleName: ROLE_NAMES[user.role],
+                groupName: group ? group.name : ''
             },
-            gameHistory: [
-                { date: '29.11', game: 'Поиск пар', level: 'Новичок', score: 75 },
-                { date: '30.11', game: 'Запомни число', level: 'Любитель', score: 85 },
-                { date: '01.12', game: 'Словесная цепочка', level: 'Новичок', score: 60 },
-                { date: '02.12', game: 'Матрица памяти', level: 'Любитель', score: 90 },
-                { date: '03.12', game: 'Поиск пар', level: 'Профи', score: 100 },
-                { date: '04.12', game: 'Запомни число', level: 'Профи', score: 95 },
-                { date: '05.12', game: 'Словесная цепочка', level: 'Любитель', score: 80 }
-            ],
-            achievements: [
-                'first_lesson',
-                'perfect_score',
-                'pro_game'
-            ]
+            lessons,
+            games,
+            gameSessionsCount: games.length,
+            achievements: clone(progress.achievements)
         };
-
-        return writeData(demoData);
     }
 
-    function resetData() {
-        if (!isStorageAvailable()) {
-            console.error(
-                'StorageManager: localStorage недоступен. Невозможно сбросить данные.'
-            );
-            return false;
+    function getAvailableGamesForStatistics() {
+        const database = readRaw();
+        const map = new Map(GAME_CATALOG.map(game => [game.id, { id: game.id, name: game.name }]));
+        Object.values(database.progress).forEach(progress => {
+            (progress.gameHistory || []).forEach(session => {
+                if (session.gameId && !map.has(session.gameId)) {
+                    map.set(session.gameId, { id: session.gameId, name: session.gameName || session.gameId });
+                }
+            });
+        });
+        return Array.from(map.values());
+    }
+
+    function getDailyStatistics(options) {
+        const settings = options || {};
+        const date = validDate(settings.date) ? settings.date : getToday();
+        const database = cleanupDatabase(readRaw());
+        const currentUser = database.users.find(user => user.id === database.currentUserId);
+        let users = database.users.slice();
+
+        if (settings.role && settings.role !== 'all') {
+            users = users.filter(user => user.role === settings.role);
         }
 
+        if (currentUser && currentUser.role === 'teacher' && settings.role === undefined) {
+            const groupIds = database.groups
+                .filter(group => group.teacherId === currentUser.id)
+                .filter(group => !settings.groupId || group.id === settings.groupId)
+                .map(group => group.id);
+            users = users.filter(user => user.role === 'student' && groupIds.includes(user.groupId));
+        } else if (settings.groupId) {
+            users = users.filter(user => user.groupId === settings.groupId);
+        }
+
+        return users.map(user => {
+            const progress = ensureProgress(database, user.id);
+            const lessons = {};
+            Object.entries(progress.completedLessons).forEach(([id, result]) => {
+                if (result.date === date) lessons[id] = result.score;
+            });
+            const games = {};
+            progress.gameHistory.filter(session => session.date === date).forEach(session => {
+                const previous = games[session.gameId];
+                if (!previous || session.score > previous.score) {
+                    games[session.gameId] = {
+                        score: session.score,
+                        gameName: session.gameName,
+                        level: session.level
+                    };
+                }
+            });
+            const group = database.groups.find(item => item.id === user.groupId);
+            return {
+                userId: user.id,
+                name: user.name,
+                role: user.role,
+                roleName: ROLE_NAMES[user.role],
+                groupName: group ? group.name : '',
+                lessons,
+                games
+            };
+        }).filter(row => Object.keys(row.lessons).length || Object.keys(row.games).length);
+    }
+
+    function login(name, password) {
+        const database = readRaw();
+        const normalizedName = String(name || '').trim().toLocaleLowerCase('ru-RU');
+        const user = database.users.find(item =>
+            item.name.trim().toLocaleLowerCase('ru-RU') === normalizedName &&
+            item.password === String(password == null ? '' : password)
+        );
+        if (!user) return { success: false, error: 'Неверное имя пользователя или пароль.' };
+        database.currentUserId = user.id;
+        cleanupDatabase(database);
+        if (!writeRaw(database)) return { success: false, error: 'Не удалось сохранить состояние входа.' };
+        return { success: true, user: clone(user) };
+    }
+
+    function logout() {
+        const database = readRaw();
+        database.currentUserId = null;
+        return writeRaw(database);
+    }
+
+    function createUser(input) {
+        const data = input || {};
+        const name = String(data.name || '').trim();
+        const password = String(data.password == null ? '' : data.password);
+        const role = data.role;
+        if (!name || !password) return { success: false, error: 'Укажите имя и пароль.' };
+        if (!['admin', 'teacher', 'student'].includes(role)) {
+            return { success: false, error: 'Выберите корректную роль.' };
+        }
+
+        const database = readRaw();
+        if (database.users.some(user => user.name.toLocaleLowerCase('ru-RU') === name.toLocaleLowerCase('ru-RU'))) {
+            return { success: false, error: 'Пользователь с таким именем уже существует.' };
+        }
+        if (role === 'student' && data.groupId &&
+            !database.groups.some(group => group.id === data.groupId)) {
+            return { success: false, error: 'Выбранная группа не найдена.' };
+        }
+
+        const user = {
+            id: makeId('user'),
+            name,
+            password,
+            role,
+            ...(role === 'student' && data.groupId ? { groupId: String(data.groupId) } : {})
+        };
+        database.users.push(user);
+        ensureProgress(database, user.id);
+        return writeRaw(database)
+            ? { success: true, user: clone(user) }
+            : { success: false, error: 'Не удалось сохранить пользователя.' };
+    }
+
+    function deleteUser(userId) {
+        const database = readRaw();
+        const user = database.users.find(item => item.id === userId);
+        if (!user) return { success: false, error: 'Пользователь не найден.' };
+        if (userId === database.currentUserId) return { success: false, error: 'Нельзя удалить текущую учётную запись.' };
+        if (user.role === 'admin' && database.users.filter(item => item.role === 'admin').length <= 1) {
+            return { success: false, error: 'Нельзя удалить последнего администратора.' };
+        }
+
+        database.users = database.users.filter(item => item.id !== userId);
+        delete database.progress[userId];
+        database.groups.forEach(group => {
+            if (group.teacherId === userId) group.teacherId = '';
+        });
+        return writeRaw(database)
+            ? { success: true }
+            : { success: false, error: 'Не удалось удалить пользователя.' };
+    }
+
+    function createGroup(input) {
+        const data = input || {};
+        const name = String(data.name || '').trim();
+        const teacherId = String(data.teacherId || '');
+        if (!name) return { success: false, error: 'Укажите название группы.' };
+
+        const database = readRaw();
+        if (database.groups.some(group => group.name.toLocaleLowerCase('ru-RU') === name.toLocaleLowerCase('ru-RU'))) {
+            return { success: false, error: 'Группа с таким названием уже существует.' };
+        }
+        if (teacherId && !database.users.some(user => user.id === teacherId && user.role === 'teacher')) {
+            return { success: false, error: 'Выбранный преподаватель не найден.' };
+        }
+        database.groups.push({ id: makeId('group'), name, teacherId });
+        return writeRaw(database)
+            ? { success: true }
+            : { success: false, error: 'Не удалось создать группу.' };
+    }
+
+    function updateGroup(groupId, changes) {
+        const database = readRaw();
+        const group = database.groups.find(item => item.id === groupId);
+        if (!group) return { success: false, error: 'Группа не найдена.' };
+        const teacherId = String(changes && changes.teacherId || '');
+        if (teacherId && !database.users.some(user => user.id === teacherId && user.role === 'teacher')) {
+            return { success: false, error: 'Можно назначить только пользователя с ролью преподавателя.' };
+        }
+        group.teacherId = teacherId;
+        return writeRaw(database)
+            ? { success: true }
+            : { success: false, error: 'Не удалось обновить группу.' };
+    }
+
+    function buildDemoDatabase() {
+        const database = createEmptyDatabase();
+        const admin = { id: 'demo_admin', name: 'admin', password: '1234', role: 'admin' };
+        const teacher1 = { id: 'demo_teacher_1', name: 'Иванов И.И.', password: '1111', role: 'teacher' };
+        const teacher2 = { id: 'demo_teacher_2', name: 'Петров П.П.', password: '3333', role: 'teacher' };
+        const students = [
+            { id: 'demo_student_1', name: 'Смирнов Алексей', password: '2222', role: 'student', groupId: 'demo_group_1' },
+            { id: 'demo_student_2', name: 'Кузнецова Мария', password: '4444', role: 'student', groupId: 'demo_group_1' },
+            { id: 'demo_student_3', name: 'Соколов Дмитрий', password: '5555', role: 'student', groupId: 'demo_group_2' },
+            { id: 'demo_student_4', name: 'Попова Анна', password: '6666', role: 'student', groupId: 'demo_group_2' }
+        ];
+        database.users = [admin, teacher1, teacher2, ...students];
+        database.groups = [
+            { id: 'demo_group_1', name: 'Группа А', teacherId: teacher1.id },
+            { id: 'demo_group_2', name: 'Группа Б', teacherId: teacher2.id }
+        ];
+
+        const today = new Date();
+        database.users.forEach((user, userIndex) => {
+            const progress = ensureProgress(database, user.id);
+            for (let offset = 15; offset >= 0; offset--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - offset);
+                const dateString = localDate(date);
+                if ((offset + userIndex) % 3 !== 0) {
+                    const lessonId = String(((offset + userIndex) % TOTAL_LESSONS) + 1);
+                    progress.completedLessons[lessonId] = {
+                        score: 60 + ((offset * 7 + userIndex * 9) % 41),
+                        date: dateString
+                    };
+                }
+                if ((offset + userIndex) % 2 === 0 || offset === 0) {
+                    const game = GAME_CATALOG[(offset + userIndex) % GAME_CATALOG.length];
+                    progress.gameHistory.push({
+                        date: dateString,
+                        gameId: game.id,
+                        gameName: game.name,
+                        level: ['Новичок', 'Любитель', 'Профи'][(offset + userIndex) % 3],
+                        score: 55 + ((offset * 5 + userIndex * 11) % 46)
+                    });
+                }
+            }
+            updateAchievements(progress);
+        });
+        return database;
+    }
+
+    function restoreDemoDatabase() {
+        const database = buildDemoDatabase();
+        return writeRaw(database)
+            ? { success: true }
+            : { success: false, error: 'Не удалось восстановить демонстрационную базу.' };
+    }
+
+    function ensureInitialDatabase() {
+        let database;
         try {
-            localStorage.removeItem(STORAGE_KEY);
-            return writeData(DEFAULT_DATA);
+            const existing = localStorage.getItem(STORAGE_KEY);
+            if (existing) {
+                database = normalizeDatabase(JSON.parse(existing));
+                if (!database.users.length) database = buildDemoDatabase();
+            } else {
+                database = buildDemoDatabase();
+            }
+            cleanupDatabase(database);
+            writeRaw(database);
         } catch (error) {
-            console.error(
-                'StorageManager: ошибка сброса данных.',
-                error
-            );
-            return false;
+            console.error('[MemoryLab] Не удалось инициализировать базу:', error);
+            writeRaw(buildDemoDatabase());
         }
-    }
-
-    function getAchievements() {
-        return cloneData(ACHIEVEMENTS);
-    }
-
-    function saveLastViewedLesson(lessonId) {
-        const id = String(lessonId == null ? '' : lessonId).trim();
-        if (!id) return false;
-
-        const data = getData();
-        data.lastViewedLessonId = id;
-        return writeData(data);
-    }
-
-    function getLastViewedLesson() {
-        return getData().lastViewedLessonId;
-    }
-
-    function saveLastEnteredGame(gameId) {
-        const id = String(gameId == null ? '' : gameId).trim();
-        if (!id) return false;
-
-        const data = getData();
-        data.lastEnteredGameId = id;
-        return writeData(data);
-    }
-
-    function getLastEnteredGame() {
-        return getData().lastEnteredGameId;
-    }
-
-    function saveTheme(theme) {
-        if (theme !== 'light' && theme !== 'dark') {
-            console.error(
-                'StorageManager: тема должна быть light или dark.'
-            );
-            return false;
-        }
-
-        const data = getData();
-        data.theme = theme;
-        return writeData(data);
     }
 
     function getTheme() {
-        return getData().theme;
+        try {
+            return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+        } catch (error) {
+            return 'light';
+        }
+    }
+
+    function saveTheme(theme) {
+        if (theme !== 'light' && theme !== 'dark') return false;
+        try {
+            localStorage.setItem(THEME_KEY, theme);
+            return true;
+        } catch (error) {
+            return false;
+        }
     }
 
     function applyTheme() {
@@ -413,31 +617,40 @@ const StorageManager = (() => {
     }
 
     function toggleTheme() {
-        const newTheme = getTheme() === 'dark' ? 'light' : 'dark';
-        saveTheme(newTheme);
+        const next = getTheme() === 'dark' ? 'light' : 'dark';
+        saveTheme(next);
         applyTheme();
-        return newTheme;
+        return next;
     }
 
-    return Object.freeze({
+    ensureInitialDatabase();
+    cleanupExpiredRecords();
+
+    window.StorageManager = Object.freeze({
         getData,
+        getToday,
+        getCurrentUser,
+        getUserById,
+        getUsers,
+        getGroups,
+        getUserProgress,
+        getUserStatistics,
+        getAvailableGamesForStatistics,
+        getDailyStatistics,
+        login,
+        logout,
+        createUser,
+        deleteUser,
+        createGroup,
+        updateGroup,
+        restoreDemoDatabase,
+        cleanupExpiredRecords,
         saveLessonResult,
         saveGameResult,
-        checkAchievements,
-        loadDemoData,
-        resetData,
-        getAchievements,
-        saveLastViewedLesson,
-        getLastViewedLesson,
-        saveLastEnteredGame,
-        getLastEnteredGame,
-        saveTheme,
         getTheme,
+        saveTheme,
         applyTheme,
-        toggleTheme
+        toggleTheme,
+        getAchievements: () => clone(ACHIEVEMENTS)
     });
 })();
-
-if (typeof window !== 'undefined') {
-    window.StorageManager = StorageManager;
-}
