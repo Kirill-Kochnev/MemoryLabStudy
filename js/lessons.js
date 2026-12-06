@@ -17,8 +17,13 @@
     if (window.StorageManager && typeof window.StorageManager.getData === 'function') {
       try {
         const data = window.StorageManager.getData() || {};
-        return data.completedLessons && typeof data.completedLessons === 'object'
-          ? data.completedLessons
+        const userId = data.currentUserId;
+        const userProgress = userId && data.progress && data.progress[userId]
+          ? data.progress[userId]
+          : null;
+        const completedLessons = userProgress && userProgress.completedLessons;
+        return completedLessons && typeof completedLessons === 'object'
+          ? completedLessons
           : {};
       } catch (error) {
         console.warn('[MemoryLab] Не удалось получить прогресс:', error);
