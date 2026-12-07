@@ -2751,3 +2751,39 @@ button:disabled {
   }
 }
 
+/* Центрированная шапка страницы авторизации */
+#profile-section.is-login-view .section-header {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+#profile-section.is-login-view .section-header > div {
+  width: 100%;
+  max-width: 720px;
+}
+
+#profile-section.is-login-view .section-header .section-label {
+  margin-bottom: 5px;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+}
+
+#profile-section.is-login-view .section-header h2 {
+  margin: 8px 0 10px;
+  font-size: clamp(30px, 4vw, 38px);
+}
+
+#profile-section.is-login-view .section-header p {
+  max-width: 620px;
+  margin: 0 auto;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+#profile-section.is-login-view .profile-login-panel {
+  margin: 0 auto;
+}
+
