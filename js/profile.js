@@ -816,6 +816,17 @@
         const user = getCurrentUser();
         updateHeaderUser();
 
+        const quickNavigation = document.querySelector('.quick-navigation');
+        const profileSection = document.getElementById('profile-section');
+
+        if (quickNavigation) {
+            quickNavigation.hidden = !user;
+        }
+
+        if (profileSection) {
+            profileSection.classList.toggle('is-login-view', !user);
+        }
+
         if (!user) {
             currentDetailUserId = null;
             renderLogin();
