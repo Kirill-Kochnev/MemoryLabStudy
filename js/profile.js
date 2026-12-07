@@ -867,6 +867,10 @@
         element.classList.toggle('is-success', Boolean(message) && !isError);
     }
 
+    function notifyAuthChanged() {
+        window.dispatchEvent(new CustomEvent('memorylab:auth-changed'));
+    }
+
     function handleLogin(form) {
         const storage = getStorage();
         if (!storage || typeof storage.login !== 'function') return;
@@ -891,6 +895,7 @@
         selectedAdminRole = 'all';
 
         renderProfile();
+        notifyAuthChanged();
     }
 
     function handleLogout() {
@@ -900,6 +905,7 @@
         storage.logout();
         currentDetailUserId = null;
         renderProfile();
+        notifyAuthChanged();
     }
 
     function handleCreateUser(form) {
