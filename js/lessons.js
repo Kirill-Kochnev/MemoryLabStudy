@@ -222,11 +222,11 @@
           lesson.svg + '</div>'
         : '') +
       (questions
-        ? '<form class="lesson-quiz quiz-form" data-lesson-quiz="' +
+        ? '<div class="lesson-quiz quiz-form" role="group" data-lesson-quiz="' +
           escapeHtml(lesson.id) + '"><h4>Проверьте знания</h4>' +
           questions +
-          '<button class="button button-primary quiz-check-button" type="submit">' +
-          'Проверить тест</button><p class="quiz-result" aria-live="polite"></p></form>'
+          '<button class="button button-primary quiz-check-button" type="button" data-check-quiz>' +
+          'Проверить тест</button><p class="quiz-result" aria-live="polite"></p></div>'
         : '<p class="empty-state">Для этого урока пока нет вопросов.</p>') +
       '</article>';
 
@@ -376,17 +376,17 @@
 
     if (!target) return;
 
+    const checkButton = target.closest('[data-check-quiz]');
+    if (checkButton) {
+      const quiz = checkButton.closest('.lesson-quiz');
+      if (quiz) checkQuiz(quiz);
+      return;
+    }
+
     const retryButton = target.closest('[data-retry-lessons]');
     if (retryButton) {
       init();
     }
-  }
-
-  function handleSubmit(event) {
-    const form = event.target.closest('.lesson-quiz');
-    if (!form) return;
-    event.preventDefault();
-    checkQuiz(form);
   }
 
   async function init() {
@@ -449,7 +449,12 @@
 
   if (container) {
     container.addEventListener('click', handleClick);
-    container.addEventListener('submit', handleSubmit);
+    container.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || !event.target.matches('.quiz-text-input')) return;
+      event.preventDefault();
+      const quiz = event.target.closest('.lesson-quiz');
+      if (quiz) checkQuiz(quiz);
+    });
   }
 
   window.MemoryLessonsModule = Object.freeze({
