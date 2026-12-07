@@ -1077,6 +1077,16 @@
     }
 
     function bindEvents() {
+        // В некоторых LMS iframe запрещает нативную отправку форм.
+        // Перехватываем submit на уровне документа, не мешая обработчикам
+        // авторизации и администрирования ниже по цепочке событий.
+        if (!document.documentElement.dataset.memorylabSubmitGuard) {
+            document.addEventListener('submit', function (event) {
+                event.preventDefault();
+            }, true);
+            document.documentElement.dataset.memorylabSubmitGuard = 'true';
+        }
+
         if (container && !container.dataset.profileEventsBound) {
             container.addEventListener('click', function (event) {
                 const button = event.target.closest('[data-profile-action]');
