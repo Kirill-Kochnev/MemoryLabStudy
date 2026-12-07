@@ -103,6 +103,51 @@
     updateCounter();
   }
 
+  function shuffleArray(items) {
+    const shuffled = items.slice();
+
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+      const randomIndex = Math.floor(Math.random() * (index + 1));
+      [shuffled[index], shuffled[randomIndex]] =
+        [shuffled[randomIndex], shuffled[index]];
+    }
+
+    return shuffled;
+  }
+
+  function shuffleQuestion(question) {
+    const item = { ...question };
+
+    if (!Array.isArray(item.options) ||
+        !['radio', 'checkbox'].includes(item.type)) {
+      return item;
+    }
+
+    const shuffledOptions = shuffleArray(
+      item.options.map((option, originalIndex) => ({
+        option,
+        originalIndex
+      }))
+    );
+
+    const newIndexByOriginalIndex = new Map();
+    shuffledOptions.forEach((entry, newIndex) => {
+      newIndexByOriginalIndex.set(entry.originalIndex, newIndex);
+    });
+
+    item.options = shuffledOptions.map((entry) => entry.option);
+
+    if (item.type === 'radio' && Number.isInteger(Number(item.answer))) {
+      item.answer = newIndexByOriginalIndex.get(Number(item.answer));
+    } else if (item.type === 'checkbox' && Array.isArray(item.answer)) {
+      item.answer = item.answer.map((answerIndex) =>
+        newIndexByOriginalIndex.get(Number(answerIndex))
+      );
+    }
+
+    return item;
+  }
+
   function renderQuestion(question, lessonId, index) {
     const item = question && typeof question === 'object' ? question : {};
     const type = item.type || '';
@@ -153,7 +198,9 @@
       window.StorageManager.saveLastViewedLesson(lesson.id);
     }
 
-    const questions = lesson.questions.map((question, questionIndex) =>
+    const shuffledQuestions = shuffleArray(lesson.questions)
+      .map(shuffleQuestion);
+    const questions = shuffledQuestions.map((question, questionIndex) =>
       renderQuestion(question, lesson.id, questionIndex)
     ).join('');
 
