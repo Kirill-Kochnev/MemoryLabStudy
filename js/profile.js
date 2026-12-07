@@ -458,7 +458,7 @@
                     '<h3>Вход в личный кабинет</h3>' +
                     '<p>Введите логин и пароль, выданные администратором.</p></div>' +
                 '</div>' +
-                '<form id="profile-login-form" class="profile-login-form">' +
+                '<div id="profile-login-form" class="profile-login-form" role="group" aria-label="Вход в личный кабинет">' +
                     '<label for="profile-login-name">Имя пользователя</label>' +
                     '<input id="profile-login-name" name="name" type="text" ' +
                         'autocomplete="username" required>' +
@@ -467,8 +467,8 @@
                         'autocomplete="current-password" required>' +
                     '<p class="profile-form-message" id="profile-login-message" ' +
                         'role="alert" aria-live="polite"></p>' +
-                    '<button type="submit" class="button button-primary">Войти</button>' +
-                '</form>' +
+                    '<button type="button" class="button button-primary" data-profile-action="login">Войти</button>' +
+                '</div>' +
                 '<div class="profile-demo-access">' +
                     '<h4>Демо-доступы для проверки</h4>' +
                     '<ul>' +
@@ -542,7 +542,7 @@
                 '<div><span class="section-label">АДМИНИСТРИРОВАНИЕ</span>' +
                 '<h3>Управление пользователями</h3></div>' +
             '</div>' +
-            '<form id="admin-create-user-form" class="profile-admin-form">' +
+            '<div id="admin-create-user-form" class="profile-admin-form" role="group" aria-label="Создание пользователя">' +
                 '<div class="profile-form-field"><label for="admin-user-name">Имя</label>' +
                     '<input id="admin-user-name" name="name" type="text" required></div>' +
                 '<div class="profile-form-field"><label for="admin-user-password">Пароль</label>' +
@@ -562,7 +562,7 @@
                                 escapeHtml(group.name) + '</option>';
                         }).join('') +
                     '</select></div>' +
-                '<button type="submit" class="button button-primary">Создать пользователя</button>' +
+                '<button type="button" class="button button-primary" data-profile-action="create-user">Создать пользователя</button>' +
                 '<p class="profile-form-message" id="admin-user-message" role="status"></p>' +
             '</form>' +
             '<div class="table-wrapper">' +
@@ -601,7 +601,7 @@
                 '<div><span class="section-label">АДМИНИСТРИРОВАНИЕ</span>' +
                 '<h3>Управление группами</h3></div>' +
             '</div>' +
-            '<form id="admin-create-group-form" class="profile-admin-form">' +
+            '<div id="admin-create-group-form" class="profile-admin-form" role="group" aria-label="Создание группы">' +
                 '<div class="profile-form-field"><label for="admin-group-name">Название группы</label>' +
                     '<input id="admin-group-name" name="name" type="text" required></div>' +
                 '<div class="profile-form-field"><label for="admin-group-teacher">Преподаватель</label>' +
@@ -612,9 +612,9 @@
                                 escapeHtml(teacher.name) + '</option>';
                         }).join('') +
                     '</select></div>' +
-                '<button type="submit" class="button button-primary">Создать группу</button>' +
+                '<button type="button" class="button button-primary" data-profile-action="create-group">Создать группу</button>' +
                 '<p class="profile-form-message" id="admin-group-message" role="status"></p>' +
-            '</form>' +
+            '</div>' +
             '<div class="table-wrapper">' +
                 '<table class="profile-data-table">' +
                     '<thead><tr><th class="sticky-first-column">Группа</th><th>Закреплённый преподаватель</th></tr></thead>' +
@@ -871,15 +871,18 @@
         window.dispatchEvent(new CustomEvent('memorylab:auth-changed'));
     }
 
-    function handleLogin(form) {
+    function handleLogin() {
         const storage = getStorage();
         if (!storage || typeof storage.login !== 'function') return;
 
-        const formData = new FormData(form);
-        const result = storage.login(
-            formData.get('name'),
-            formData.get('password')
-        );
+        const name = document.getElementById('profile-login-name');
+        const password = document.getElementById('profile-login-password');
+        if (!name || !password || !name.value.trim() || !password.value) {
+            setFormMessage('profile-login-message', 'Введите имя пользователя и пароль.', true);
+            return;
+        }
+
+        const result = storage.login(name.value, password.value);
 
         if (!result.success) {
             setFormMessage('profile-login-message', result.error || 'Не удалось войти.', true);
@@ -908,16 +911,24 @@
         notifyAuthChanged();
     }
 
-    function handleCreateUser(form) {
+    function handleCreateUser() {
         const storage = getStorage();
         if (!storage || typeof storage.createUser !== 'function') return;
 
-        const data = new FormData(form);
+        const name = document.getElementById('admin-user-name');
+        const password = document.getElementById('admin-user-password');
+        const role = document.getElementById('admin-user-role');
+        const group = document.getElementById('admin-user-group');
+        if (!name || !password || !role || !name.value.trim() || !password.value.trim()) {
+            setFormMessage('admin-user-message', 'Заполните имя пользователя и пароль.', true);
+            return;
+        }
+
         const result = storage.createUser({
-            name: data.get('name'),
-            password: data.get('password'),
-            role: data.get('role'),
-            groupId: data.get('groupId')
+            name: name.value,
+            password: password.value,
+            role: role.value,
+            groupId: group ? group.value : ''
         });
 
         if (!result.success) {
@@ -928,14 +939,20 @@
         renderProfile();
     }
 
-    function handleCreateGroup(form) {
+    function handleCreateGroup() {
         const storage = getStorage();
         if (!storage || typeof storage.createGroup !== 'function') return;
 
-        const data = new FormData(form);
+        const name = document.getElementById('admin-group-name');
+        const teacher = document.getElementById('admin-group-teacher');
+        if (!name || !name.value.trim()) {
+            setFormMessage('admin-group-message', 'Введите название группы.', true);
+            return;
+        }
+
         const result = storage.createGroup({
-            name: data.get('name'),
-            teacherId: data.get('teacherId')
+            name: name.value,
+            teacherId: teacher ? teacher.value : ''
         });
 
         if (!result.success) {
@@ -1061,43 +1078,48 @@
         }
     }
 
-    function handleSubmit(event) {
-        const form = event.target;
+    function handleProfileAction(action) {
+        if (action === 'login') handleLogin();
+        else if (action === 'create-user') handleCreateUser();
+        else if (action === 'create-group') handleCreateGroup();
+    }
 
-        if (form.id === 'profile-login-form') {
+    function handleProfileEnter(event) {
+        if (event.key !== 'Enter') return;
+        const target = event.target;
+        if (!target || !target.closest) return;
+
+        if (target.closest('#profile-login-form')) {
             event.preventDefault();
-            handleLogin(form);
-        } else if (form.id === 'admin-create-user-form') {
+            handleLogin();
+        } else if (target.closest('#admin-create-user-form')) {
             event.preventDefault();
-            handleCreateUser(form);
-        } else if (form.id === 'admin-create-group-form') {
+            handleCreateUser();
+        } else if (target.closest('#admin-create-group-form')) {
             event.preventDefault();
-            handleCreateGroup(form);
+            handleCreateGroup();
         }
     }
 
     function bindEvents() {
-        // В некоторых LMS iframe запрещает нативную отправку форм.
-        // Перехватываем submit на уровне документа, не мешая обработчикам
-        // авторизации и администрирования ниже по цепочке событий.
-        if (!document.documentElement.dataset.memorylabSubmitGuard) {
-            document.addEventListener('submit', function (event) {
-                event.preventDefault();
-            }, true);
-            document.documentElement.dataset.memorylabSubmitGuard = 'true';
-        }
-
         if (container && !container.dataset.profileEventsBound) {
             container.addEventListener('click', function (event) {
                 const button = event.target.closest('[data-profile-action]');
-                if (button) handleActionClick(button);
+                if (!button) return;
+                const action = button.dataset.profileAction;
+                if (['login', 'create-user', 'create-group'].includes(action)) {
+                    handleProfileAction(action);
+                } else {
+                    handleActionClick(button);
+                }
             });
+
+            container.addEventListener('keydown', handleProfileEnter);
 
             container.addEventListener('change', function (event) {
                 handleChange(event.target);
             });
 
-            container.addEventListener('submit', handleSubmit);
             container.dataset.profileEventsBound = 'true';
         }
 
