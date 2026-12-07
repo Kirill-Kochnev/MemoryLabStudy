@@ -112,6 +112,8 @@
         if (sectionName === 'profile') {
             setActiveAction(null);
             refreshProfile();
+        } else if (sectionName === 'home') {
+            setActiveAction(null);
         }
 
         if (settings.updateHash && window.history && window.history.replaceState) {
@@ -196,6 +198,9 @@
             handleQuickAction('all-games');
         } else if (requestedSection === 'lessons') {
             handleQuickAction('all-lessons');
+        } else {
+            showSection('home', { updateHash: false });
+            setActiveAction(null);
         }
     }
 
@@ -212,9 +217,12 @@
         } else if (requestedSection === 'games') {
             showSection('games', { updateHash: false });
             setActiveAction('all-games');
-        } else {
+        } else if (requestedSection === 'lessons') {
             showSection('lessons', { updateHash: false });
             setActiveAction('all-lessons');
+        } else {
+            showSection('home', { updateHash: false });
+            setActiveAction(null);
         }
 
         window.addEventListener('hashchange', handleHashChange);
