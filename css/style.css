@@ -3074,3 +3074,33 @@ button:disabled {
     transition: none;
   }
 }
+
+
+/* Центрирование подписей галереи и карточек преимуществ */
+.home-shot figcaption {
+  justify-items: center;
+  text-align: center;
+}
+
+.home-shot figcaption strong,
+.home-shot figcaption span {
+  text-align: center;
+}
+
+.home-feature-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.home-feature-card > span {
+  flex: 0 0 auto;
+  margin: 0 auto;
+}
+
+.home-feature-card h3,
+.home-feature-card p {
+  width: 100%;
+  text-align: center;
+}
