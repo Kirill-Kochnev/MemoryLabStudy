@@ -54,6 +54,7 @@
 
     let currentDetailUserId = null;
     let activeTeacherTab = 'personal';
+    let activeAdminTab = 'personal';
     let selectedTeacherGroup = 'all';
     let selectedTeacherDate = '';
     let selectedAdminDate = '';
@@ -727,11 +728,30 @@
                 '</section>');
     }
 
-    function renderAdminArea() {
+    function renderAdminArea(user) {
         const date = selectedAdminDate || getToday();
 
-        return renderAdminUsers() +
-            renderAdminGroups() +
+        const tabs = '<div class="profile-role-tabs" role="tablist" aria-label="Разделы администратора">' +
+            '<button type="button" class="nav-tab ' +
+                (activeAdminTab === 'personal' ? 'active' : '') +
+                '" data-profile-action="admin-tab" data-tab="personal">Моя статистика</button>' +
+            '<button type="button" class="nav-tab ' +
+                (activeAdminTab === 'management' ? 'active' : '') +
+                '" data-profile-action="admin-tab" data-tab="management">Пользователи и группы</button>' +
+            '<button type="button" class="nav-tab ' +
+                (activeAdminTab === 'statistics' ? 'active' : '') +
+                '" data-profile-action="admin-tab" data-tab="statistics">Общая статистика</button>' +
+        '</div>';
+
+        if (activeAdminTab === 'personal') {
+            return tabs + renderDashboard(user.id, false);
+        }
+
+        if (activeAdminTab === 'management') {
+            return tabs + renderAdminUsers() + renderAdminGroups();
+        }
+
+        return tabs +
             '<section class="profile-panel">' +
                 '<div class="profile-panel-header">' +
                     '<div><span class="section-label">АНАЛИТИКА</span>' +
@@ -820,7 +840,7 @@
         }
 
         if (user.role === 'admin') {
-            container.innerHTML = renderAdminArea();
+            container.innerHTML = renderAdminArea(user);
             return;
         }
 
@@ -853,6 +873,7 @@
 
         currentDetailUserId = null;
         activeTeacherTab = 'personal';
+        activeAdminTab = 'personal';
         selectedTeacherGroup = 'all';
         selectedTeacherDate = getToday();
         selectedAdminDate = getToday();
@@ -958,6 +979,9 @@
         if (action === 'logout') {
             handleLogout();
         } else if (action === 'open-user') {
+            if (getCurrentUser() && getCurrentUser().role === 'admin') {
+                activeAdminTab = 'statistics';
+            }
             currentDetailUserId = button.dataset.userId;
             renderProfile();
             container.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -966,6 +990,13 @@
             renderProfile();
         } else if (action === 'teacher-tab') {
             activeTeacherTab = button.dataset.tab === 'students' ? 'students' : 'personal';
+            renderProfile();
+        } else if (action === 'admin-tab') {
+            const tab = button.dataset.tab;
+            activeAdminTab = ['personal', 'management', 'statistics'].includes(tab)
+                ? tab
+                : 'personal';
+            currentDetailUserId = null;
             renderProfile();
         } else if (action === 'delete-user') {
             handleDeleteUser(button.dataset.userId);
