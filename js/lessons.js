@@ -274,7 +274,7 @@
     const result = form.querySelector('.quiz-result');
 
     if (result) {
-      result.textContent = 'Результат: ' + correctCount + ' из ' +
+      result.textContent = 'Результат попытки: ' + correctCount + ' из ' +
         total + ' (' + percent + '%).';
       result.style.color = percent === 100 ? 'var(--success)' : 'var(--text-main)';
       result.style.fontWeight = '700';
@@ -288,6 +288,15 @@
       );
       if (saved === false && result) {
         result.textContent += ' Не удалось сохранить результат.';
+      } else if (saved && result) {
+        const storedResult = getProgress()[String(form.dataset.lessonQuiz)];
+        const storedScore = storedResult && typeof storedResult === 'object'
+          ? Number(storedResult.score)
+          : NaN;
+        if (Number.isFinite(storedScore) && storedScore > percent) {
+          result.textContent += ' Лучший сохранённый результат за сегодня: ' +
+            storedScore + '%.';
+        }
       }
     } else if (result) {
       result.textContent += ' Хранилище прогресса недоступно.';
