@@ -564,7 +564,7 @@
                     '</select></div>' +
                 '<button type="button" class="button button-primary" data-profile-action="create-user">Создать пользователя</button>' +
                 '<p class="profile-form-message" id="admin-user-message" role="status"></p>' +
-            '</form>' +
+            '</div>' +
             '<div class="table-wrapper">' +
                 '<table class="profile-data-table">' +
                     '<thead><tr><th class="sticky-first-column">Имя пользователя</th>' +
