@@ -150,25 +150,105 @@
         return normalized;
     }
 
-    function readRaw() {
+    // Некоторые образовательные платформы запускают сайт во встроенном iframe
+    // с ограниченным доступом к Web Storage. В таком случае используем память
+    // текущей вкладки, чтобы интерфейс и учебные сценарии не прекращали работу.
+    let memoryDatabase = null;
+    let memoryOnlyMode = false;
+    let storageWarningShown = false;
+    const memoryValues = new Map();
+
+    function getBrowserStorage() {
         try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            return raw ? normalizeDatabase(JSON.parse(raw)) : createEmptyDatabase();
+            return typeof window !== 'undefined' ? window.localStorage : null;
         } catch (error) {
-            console.error('[MemoryLab] Ошибка чтения mindforge_db:', error);
-            return createEmptyDatabase();
+            memoryOnlyMode = true;
+            return null;
+        }
+    }
+
+    function warnMemoryOnly(error) {
+        memoryOnlyMode = true;
+        if (!storageWarningShown) {
+            storageWarningShown = true;
+            console.warn(
+                '[MemoryLab] Браузерное хранилище недоступно. Данные будут доступны только до закрытия или перезагрузки вкладки.',
+                error || ''
+            );
+        }
+    }
+
+    function readAuxiliaryValue(key) {
+        if (memoryValues.has(key)) return memoryValues.get(key);
+        if (memoryOnlyMode) return null;
+        try {
+            const storage = getBrowserStorage();
+            if (!storage) return memoryValues.has(key) ? memoryValues.get(key) : null;
+            return storage.getItem(key);
+        } catch (error) {
+            warnMemoryOnly(error);
+            return memoryValues.has(key) ? memoryValues.get(key) : null;
+        }
+    }
+
+    function writeAuxiliaryValue(key, value) {
+        memoryValues.set(key, String(value));
+        if (memoryOnlyMode) return true;
+        try {
+            const storage = getBrowserStorage();
+            if (!storage) {
+                warnMemoryOnly();
+                return true;
+            }
+            storage.setItem(key, String(value));
+            return true;
+        } catch (error) {
+            warnMemoryOnly(error);
+            return true;
+        }
+    }
+
+    function readRaw() {
+        if (memoryOnlyMode && memoryDatabase) return clone(memoryDatabase);
+        try {
+            const storage = getBrowserStorage();
+            if (!storage) {
+                warnMemoryOnly();
+                return memoryDatabase ? clone(memoryDatabase) : createEmptyDatabase();
+            }
+            const raw = storage.getItem(STORAGE_KEY);
+            if (raw) {
+                memoryDatabase = normalizeDatabase(JSON.parse(raw));
+                return clone(memoryDatabase);
+            }
+            return memoryDatabase ? clone(memoryDatabase) : createEmptyDatabase();
+        } catch (error) {
+            warnMemoryOnly(error);
+            return memoryDatabase ? clone(memoryDatabase) : createEmptyDatabase();
         }
     }
 
     function writeRaw(database) {
+        const normalized = normalizeDatabase(database);
+        memoryDatabase = normalized;
+        if (memoryOnlyMode) return true;
         try {
-            const normalized = normalizeDatabase(database);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+            const storage = getBrowserStorage();
+            if (!storage) {
+                warnMemoryOnly();
+                return true;
+            }
+            storage.setItem(STORAGE_KEY, JSON.stringify(normalized));
             return true;
         } catch (error) {
-            console.error('[MemoryLab] Не удалось сохранить mindforge_db:', error);
-            return false;
+            warnMemoryOnly(error);
+            // Сохранение успешно для текущей вкладки, но не переживёт её перезагрузку.
+            return true;
         }
+    }
+
+    function getStorageMode() {
+        return memoryOnlyMode ? 'memory' : 'local';
     }
 
     function ensureProgress(database, userId) {
@@ -575,19 +655,20 @@
     function ensureInitialDatabase() {
         let database;
         try {
-            const existing = localStorage.getItem(STORAGE_KEY);
+            const storage = getBrowserStorage();
+            const existing = storage ? storage.getItem(STORAGE_KEY) : null;
             if (existing) {
                 database = normalizeDatabase(JSON.parse(existing));
                 if (!database.users.length) database = buildDemoDatabase();
             } else {
                 database = buildDemoDatabase();
             }
-            cleanupDatabase(database);
-            writeRaw(database);
         } catch (error) {
-            console.error('[MemoryLab] Не удалось инициализировать базу:', error);
-            writeRaw(buildDemoDatabase());
+            warnMemoryOnly(error);
+            database = memoryDatabase || buildDemoDatabase();
         }
+        cleanupDatabase(database);
+        writeRaw(database);
     }
 
     function saveLastViewedLesson(lessonId) {
@@ -596,8 +677,7 @@
         const id = String(lessonId == null ? '' : lessonId).trim();
         if (!id) return false;
         try {
-            localStorage.setItem('mindforge_last_lesson_' + database.currentUserId, id);
-            return true;
+            return writeAuxiliaryValue('mindforge_last_lesson_' + database.currentUserId, id);
         } catch (error) {
             return false;
         }
@@ -607,7 +687,7 @@
         const database = readRaw();
         if (!database.currentUserId) return null;
         try {
-            return localStorage.getItem('mindforge_last_lesson_' + database.currentUserId);
+            return readAuxiliaryValue('mindforge_last_lesson_' + database.currentUserId);
         } catch (error) {
             return null;
         }
@@ -619,8 +699,7 @@
         const id = String(gameId == null ? '' : gameId).trim();
         if (!id) return false;
         try {
-            localStorage.setItem('mindforge_last_game_' + database.currentUserId, id);
-            return true;
+            return writeAuxiliaryValue('mindforge_last_game_' + database.currentUserId, id);
         } catch (error) {
             return false;
         }
@@ -630,7 +709,7 @@
         const database = readRaw();
         if (!database.currentUserId) return null;
         try {
-            return localStorage.getItem('mindforge_last_game_' + database.currentUserId);
+            return readAuxiliaryValue('mindforge_last_game_' + database.currentUserId);
         } catch (error) {
             return null;
         }
@@ -638,7 +717,7 @@
 
     function getTheme() {
         try {
-            return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+            return readAuxiliaryValue(THEME_KEY) === 'dark' ? 'dark' : 'light';
         } catch (error) {
             return 'light';
         }
@@ -647,8 +726,7 @@
     function saveTheme(theme) {
         if (theme !== 'light' && theme !== 'dark') return false;
         try {
-            localStorage.setItem(THEME_KEY, theme);
-            return true;
+            return writeAuxiliaryValue(THEME_KEY, theme);
         } catch (error) {
             return false;
         }
@@ -699,6 +777,7 @@
         getLastEnteredGame,
         getTheme,
         saveTheme,
+        getStorageMode,
         applyTheme,
         toggleTheme,
         getAchievements: () => clone(ACHIEVEMENTS)
