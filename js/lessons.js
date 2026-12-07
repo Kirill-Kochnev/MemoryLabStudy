@@ -13,6 +13,17 @@
     })[char]);
   }
 
+  function isAuthenticated() {
+    return Boolean(window.StorageManager &&
+      typeof window.StorageManager.getCurrentUser === 'function' &&
+      window.StorageManager.getCurrentUser());
+  }
+
+  function isLessonAvailable(lesson) {
+    if (!lesson) return false;
+    return isAuthenticated() || lessons.indexOf(lesson) === 0;
+  }
+
   function getProgress() {
     if (window.StorageManager && typeof window.StorageManager.getData === 'function') {
       try {
@@ -59,7 +70,9 @@
     if (!container) return;
     const progress = getProgress();
 
-    container.innerHTML = lessons.map((lesson, index) => {
+    const availableLessons = isAuthenticated() ? lessons : lessons.slice(0, 1);
+
+    container.innerHTML = availableLessons.map((lesson, index) => {
       const completed = Object.prototype.hasOwnProperty.call(progress, lesson.id);
       const savedResult = progress[lesson.id];
       const savedScore = savedResult && typeof savedResult === 'object'
@@ -128,6 +141,10 @@
 
   function renderDetail(lesson) {
     if (!container) return;
+    if (!isLessonAvailable(lesson)) {
+      renderList();
+      return;
+    }
 
     const index = lessons.indexOf(lesson);
 
@@ -365,7 +382,7 @@
     showAll: renderList,
     open: (lessonId) => {
       const lesson = lessons.find((item) => item.id === String(lessonId));
-      if (!lesson) return false;
+      if (!lesson || !isLessonAvailable(lesson)) return false;
       renderDetail(lesson);
       return true;
     },
@@ -375,11 +392,13 @@
         ? window.StorageManager.getLastViewedLesson()
         : null;
       const lesson = lessons.find((item) => item.id === String(lastId));
-      if (!lesson) return false;
+      if (!lesson || !isLessonAvailable(lesson)) return false;
       renderDetail(lesson);
       return true;
     }
   });
+
+  window.addEventListener('memorylab:auth-changed', renderList);
 
   if (container) {
     container.addEventListener('click', handleClick);
