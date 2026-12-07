@@ -182,10 +182,24 @@
       : 'nature';
   }
 
+  function isAuthenticated() {
+    return Boolean(window.StorageManager &&
+      typeof window.StorageManager.getCurrentUser === 'function' &&
+      window.StorageManager.getCurrentUser());
+  }
+
+  function isGameAvailable(gameId) {
+    return isAuthenticated() || ['pairs', 'number'].includes(gameId);
+  }
+
   function renderGameCards() {
     if (!gamesContainer) return;
 
-    gamesContainer.innerHTML = GAME_DEFINITIONS.map((game) =>
+    const availableGames = isAuthenticated()
+      ? GAME_DEFINITIONS
+      : GAME_DEFINITIONS.slice(0, 2);
+
+    gamesContainer.innerHTML = availableGames.map((game) =>
       '<article class="game-card" data-game-card="' + game.id + '">' +
         '<div class="game-card-header">' +
           '<div class="game-icon" aria-hidden="true">' + game.icon + '</div>' +
@@ -226,7 +240,10 @@
 
   function showGameSettings(gameId) {
     const game = GAME_DEFINITIONS.find((item) => item.id === gameId);
-    if (!game || !settingsPanel || !gamesContainer) return;
+    if (!game || !isGameAvailable(gameId) || !settingsPanel || !gamesContainer) {
+      renderGameCards();
+      return;
+    }
 
     selectedGameId = gameId;
 
@@ -256,7 +273,10 @@
 
   function startGame(gameId) {
     const game = GAME_DEFINITIONS.find((item) => item.id === gameId);
-    if (!game || !workspace) return;
+    if (!game || !isGameAvailable(gameId) || !workspace) {
+      returnToGames();
+      return;
+    }
 
     clearGameTimer();
     activeGame = gameId;
@@ -1102,6 +1122,21 @@
   function initGames() {
     if (!gamesContainer || !workspace) return;
 
+    window.addEventListener('memorylab:auth-changed', () => {
+      if (!isAuthenticated() && activeGame && !isGameAvailable(activeGame)) {
+        clearGameTimer();
+        activeGame = null;
+        selectedGameId = null;
+        if (settingsPanel) settingsPanel.hidden = true;
+        if (workspace) {
+          workspace.hidden = true;
+          workspace.innerHTML = '';
+        }
+        gamesContainer.hidden = false;
+      }
+      renderGameCards();
+    });
+
     if (difficultySelect) {
       difficultySelect.value = DIFFICULTY[difficultySelect.value]
         ? difficultySelect.value
@@ -1134,7 +1169,8 @@
         ? window.StorageManager.getLastEnteredGame()
         : null;
 
-      if (!GAME_DEFINITIONS.some((game) => game.id === lastGameId)) {
+      if (!GAME_DEFINITIONS.some((game) => game.id === lastGameId) ||
+          !isGameAvailable(lastGameId)) {
         return false;
       }
 
