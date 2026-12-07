@@ -479,12 +479,12 @@
     showWorkspace(game,
       '<div class="number-display" data-number-display>' + sequence + '</div>' +
       '<p class="game-hint" data-number-hint>Запомни число. Оно исчезнет через 3 секунды.</p>' +
-      '<form class="game-answer-form" data-number-form hidden>' +
+      '<div class="game-answer-form" data-number-form role="group" hidden>' +
         '<label for="number-answer">Введи последовательность из ' + length + ' цифр</label>' +
-        '<input id="number-answer" type="text" inputmode="numeric" pattern="[0-9]{' +
-          length + '}" maxlength="' + length + '" autocomplete="off" required>' +
-        '<button class="button button-primary" type="submit">Проверить</button>' +
-      '</form>' +
+        '<input id="number-answer" type="text" inputmode="numeric" maxlength="' +
+          length + '" autocomplete="off">' +
+        '<button class="button button-primary" type="button" data-check-number>Проверить</button>' +
+      '</div>' +
       '<div class="game-result" aria-live="polite"></div>'
     );
 
@@ -1023,6 +1023,14 @@
   }
 
   function handleWorkspaceClick(event) {
+    if (event.target.closest('[data-check-number]')) {
+      const answerGroup = event.target.closest('[data-number-form]');
+      if (answerGroup && !gameFinished && answerGroup.dataset.expected) {
+        evaluateNumber(answerGroup);
+      }
+      return;
+    }
+
     if (event.target.closest('[data-exit-game]')) {
       returnToGames();
       return;
@@ -1066,15 +1074,6 @@
     if (routeButton) {
       selectRouteCell(routeButton);
     }
-  }
-
-  function handleWorkspaceSubmit(event) {
-    const form = event.target.closest('[data-number-form]');
-    if (!form) return;
-
-    event.preventDefault();
-    if (gameFinished || !form.dataset.expected) return;
-    evaluateNumber(form);
   }
 
   async function loadWords() {
@@ -1153,7 +1152,6 @@
       confirmSettingsButton.addEventListener('click', startSelectedGame);
     }
     workspace.addEventListener('click', handleWorkspaceClick);
-    workspace.addEventListener('submit', handleWorkspaceSubmit);
 
     loadWords();
   }
