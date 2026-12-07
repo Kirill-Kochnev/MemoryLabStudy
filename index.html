@@ -13,7 +13,7 @@
 
     <title>Лаборатория памяти — тренировка мозга</title>
 
-    <link rel="stylesheet" href="./css/style.css?v=20261207-1">
+    <link rel="stylesheet" href="./css/style.css?v=20261207-2">
 
     <script src="./js/storage.js?v=20261206-5" defer></script>
     <script src="./js/lessons.js?v=20261206-4" defer></script>
@@ -28,7 +28,7 @@
         <header class="header">
             <div class="header-content">
 
-                <a href="#lessons" class="logo" aria-label="Лаборатория памяти — главная">
+                <a href="#home" class="logo" aria-label="Лаборатория памяти — главная">
                     <span class="logo-icon" aria-hidden="true">🧠</span>
                     <span class="logo-text">
                         <span class="logo-title">Лаборатория памяти</span>
@@ -112,7 +112,106 @@
             <div class="tab-content">
 
                 <section
-                    class="tab-panel active"
+                    class="tab-panel active home-section"
+                    id="home-section"
+                    data-section="home"
+                    role="region"
+                    aria-labelledby="home-title"
+                >
+                    <section class="home-hero">
+                        <div class="home-hero-content">
+                            <span class="welcome-label">ПРОСТРАНСТВО ДЛЯ РАЗВИТИЯ ПАМЯТИ</span>
+                            <h1 id="home-title">Лаборатория памяти — <span>тренируй мозг с интересом</span></h1>
+                            <p>Изучай проверенные приёмы запоминания, развивай внимание и мышление, закрепляй знания в интерактивных мини-играх. Учись в своём темпе и наблюдай, как растут твои результаты.</p>
+                            <div class="home-hero-actions">
+                                <button type="button" class="button button-primary" data-action="all-lessons">Перейти к урокам</button>
+                                <button type="button" class="button button-secondary" data-action="all-games">Попробовать игры</button>
+                            </div>
+                        </div>
+                        <div class="home-hero-art" aria-hidden="true">
+                            <span class="home-orbit home-orbit-one"></span>
+                            <span class="home-orbit home-orbit-two"></span>
+                            <span class="home-brain">🧠</span>
+                            <span class="home-art-note home-art-note-one">💡</span>
+                            <span class="home-art-note home-art-note-two">✨</span>
+                        </div>
+                    </section>
+
+                    <section class="home-about" aria-labelledby="home-about-title">
+                        <div class="home-section-heading">
+                            <span class="section-label">ЧТО ТАКОЕ ЛАБОРАТОРИЯ ПАМЯТИ</span>
+                            <h2 id="home-about-title">Тренировка, которая превращается в привычку</h2>
+                            <p>Это интерактивная образовательная площадка, где теория сразу встречается с практикой. Небольшие уроки помогают освоить техники, а игровые задания — применить их и постепенно усложнять тренировку.</p>
+                        </div>
+                        <div class="home-feature-grid">
+                            <article class="home-feature-card">
+                                <span aria-hidden="true">📘</span>
+                                <h3>Понятные уроки</h3>
+                                <p>Разбирай способы запоминания шаг за шагом и проверяй, что удалось усвоить.</p>
+                            </article>
+                            <article class="home-feature-card">
+                                <span aria-hidden="true">🎮</span>
+                                <h3>Игры-тренажёры</h3>
+                                <p>Тренируй внимание, наблюдательность и память в коротких игровых заданиях.</p>
+                            </article>
+                            <article class="home-feature-card">
+                                <span aria-hidden="true">📈</span>
+                                <h3>Личный прогресс</h3>
+                                <p>Отслеживай результаты занятий, возвращайся к пройденному и открывай достижения.</p>
+                            </article>
+                        </div>
+                    </section>
+
+                    <section class="home-gallery" aria-labelledby="home-gallery-title">
+                        <div class="home-section-heading">
+                            <span class="section-label">ЗАГЛЯНИ ВНУТРЬ</span>
+                            <h2 id="home-gallery-title">Как устроена тренировка</h2>
+                            <p>Ниже появятся реальные скриншоты платформы. Пока мы оставили места для изображений, которые можно будет добавить позже.</p>
+                        </div>
+                        <div class="home-gallery-grid">
+                            <div class="home-shot home-shot-large"><div class="home-shot-placeholder"><span>📚</span><strong>Скриншот урока</strong><small>Место для изображения 1</small></div><p>Изучай техники запоминания</p></div>
+                            <div class="home-shot"><div class="home-shot-placeholder"><span>🧩</span><strong>Пример задания</strong><small>Место для изображения 2</small></div><p>Проверяй знания после урока</p></div>
+                            <div class="home-shot"><div class="home-shot-placeholder"><span>🎯</span><strong>Игровой тренажёр</strong><small>Место для изображения 3</small></div><p>Развивай концентрацию</p></div>
+                            <div class="home-shot"><div class="home-shot-placeholder"><span>🧠</span><strong>Мини-игра</strong><small>Место для изображения 4</small></div><p>Запоминай и находи пары</p></div>
+                            <div class="home-shot"><div class="home-shot-placeholder"><span>🔢</span><strong>Числовая тренировка</strong><small>Место для изображения 5</small></div><p>Тренируй рабочую память</p></div>
+                            <div class="home-shot"><div class="home-shot-placeholder"><span>🗺️</span><strong>Игровой маршрут</strong><small>Место для изображения 6</small></div><p>Удерживай последовательности</p></div>
+                            <div class="home-shot"><div class="home-shot-placeholder"><span>🏆</span><strong>Достижения</strong><small>Место для изображения 7</small></div><p>Следи за своими успехами</p></div>
+                        </div>
+                    </section>
+
+                    <section class="home-faq" aria-labelledby="home-faq-title">
+                        <div class="home-section-heading">
+                            <span class="section-label">ЕСТЬ ВОПРОСЫ?</span>
+                            <h2 id="home-faq-title">Часто задаваемые вопросы</h2>
+                            <p>Коротко о том, как пользоваться платформой и заниматься с пользой.</p>
+                        </div>
+                        <div class="home-faq-list">
+                            <details class="home-faq-item">
+                                <summary>Что такое «Лаборатория памяти»?</summary>
+                                <p>Это учебная платформа с уроками и игровыми упражнениями для тренировки памяти, внимания и навыков запоминания.</p>
+                            </details>
+                            <details class="home-faq-item">
+                                <summary>С чего лучше начать обучение?</summary>
+                                <p>Начни с первого урока: познакомься с основными приёмами, выполни проверочные задания, а затем закрепи материал в мини-играх.</p>
+                            </details>
+                            <details class="home-faq-item">
+                                <summary>Нужно ли проходить уроки по порядку?</summary>
+                                <p>Рекомендуем двигаться последовательно, чтобы постепенно освоить материал. При этом ты можешь возвращаться к уже изученным темам для повторения.</p>
+                            </details>
+                            <details class="home-faq-item">
+                                <summary>Как сохраняются мои результаты?</summary>
+                                <p>Результаты занятий и игр сохраняются в браузере на этом устройстве. После входа в личный кабинет ты сможешь просматривать свою статистику и достижения.</p>
+                            </details>
+                            <details class="home-faq-item">
+                                <summary>Нужна ли специальная подготовка?</summary>
+                                <p>Нет. Начинай с комфортного уровня сложности и постепенно переходи к более сложным заданиям. Главное — заниматься регулярно и в своём темпе.</p>
+                            </details>
+                        </div>
+                    </section>
+                </section>
+
+                <section
+                    class="tab-panel"
                     id="lessons-section"
                     data-section="lessons"
                     role="tabpanel"
