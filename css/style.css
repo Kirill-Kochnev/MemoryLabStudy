@@ -2847,19 +2847,12 @@ button:disabled {
 .home-feature-card > span { display: grid; width: 52px; height: 52px; place-items: center; border-radius: 15px; background: var(--primary-light); font-size: 27px; }
 .home-feature-card h3 { margin: 15px 0 7px; font-size: 20px; }
 .home-feature-card p { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 1.7; }
-.home-gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; }
-.home-shot { min-width: 0; }
+.home-gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 20px; align-items: start; }
+.home-shot { min-width: 0; margin: 0; padding: 10px; overflow: hidden; border: 1px solid var(--border); border-radius: 17px; background: var(--bg-card); box-shadow: var(--shadow); }
 .home-shot-large { grid-column: span 2; }
-.home-shot-placeholder {
-  display: flex; min-height: 190px; flex-direction: column; align-items: center; justify-content: center;
-  gap: 5px; padding: 20px; border: 1px dashed var(--primary); border-radius: 17px;
-  background: linear-gradient(145deg, var(--bg-card), var(--primary-light)); text-align: center;
-}
-.home-shot-large .home-shot-placeholder { min-height: 250px; }
-.home-shot-placeholder > span { margin-bottom: 5px; font-size: 35px; }
-.home-shot-placeholder strong { font-size: 16px; }
-.home-shot-placeholder small { color: var(--text-muted); font-size: 13px; }
-.home-shot > p { margin: 8px 2px 0; color: var(--text-muted); font-size: 14px; font-weight: 650; }
+.home-shot img { display: block; width: 100%; height: auto; aspect-ratio: 1.385 / 1; object-fit: contain; object-position: center; border-radius: 10px; background: var(--bg-muted); }
+.home-shot figcaption { margin: 11px 3px 3px; color: var(--text-main); font-size: 14px; font-weight: 650; line-height: 1.5; }
+
 .home-faq-list { display: grid; max-width: 900px; gap: 12px; margin: 0 auto; }
 .home-faq-item { padding: 0 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); box-shadow: var(--shadow); }
 .home-faq-item summary { position: relative; padding: 17px 30px 17px 0; color: var(--text-main); cursor: pointer; font-weight: 700; list-style: none; }
